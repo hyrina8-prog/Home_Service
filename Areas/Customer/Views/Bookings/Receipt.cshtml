@@ -1,0 +1,184 @@
+﻿@model HomeService.Frontend.Models.CustomerServiceSummary
+@{
+    ViewData["Title"] = "Payment Receipt";
+    Layout = null;
+    var bookingId = (string)ViewBag.BookingId;
+    var receiptNumber = (string)ViewBag.ReceiptNumber;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment Receipt - @receiptNumber</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 36px 16px;
+            background: #f2f4f8;
+            color: #17233f;
+            font-family: Arial, sans-serif;
+        }
+
+        .receipt {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 38px;
+            background: #fff;
+            border: 1px solid #e5e8ef;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(20,35,65,.08);
+        }
+
+        .brand {
+            color: #b58a22;
+            font-weight: 700;
+            letter-spacing: .4px;
+        }
+
+        h1 {
+            margin: 12px 0 5px;
+            font-size: 28px;
+        }
+
+        .muted {
+            color: #788195;
+            font-size: 13px;
+        }
+
+        .status {
+            margin: 24px 0;
+            padding: 13px 16px;
+            border-radius: 8px;
+            color: #246b3b;
+            background: #edf8f0;
+            font-weight: 700;
+        }
+
+        .receipt-no {
+            margin: 22px 0;
+            padding: 18px;
+            background: #f8f9fc;
+            border: 1px dashed #cbd2df;
+            border-radius: 9px;
+        }
+
+            .receipt-no strong {
+                display: block;
+                margin-top: 7px;
+                font-size: 24px;
+                letter-spacing: 1px;
+            }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 15px 0;
+            border-bottom: 1px solid #edf0f4;
+            font-size: 14px;
+        }
+
+            .row span {
+                color: #788195;
+            }
+
+            .row strong {
+                text-align: right;
+            }
+
+        .amount {
+            margin-top: 12px;
+            padding-top: 20px;
+            border-top: 2px solid #17233f;
+            font-size: 18px;
+        }
+
+            .amount strong {
+                font-size: 23px;
+            }
+
+        .note {
+            margin-top: 26px;
+            color: #788195;
+            font-size: 12px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 24px auto 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 7px;
+            background: #17233f;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            .btn.secondary {
+                background: #e9edf4;
+                color: #17233f;
+            }
+
+        @@media print {
+            body {
+                padding: 0;
+                background: #fff;
+            }
+
+            .receipt {
+                max-width: none;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+                padding: 20px;
+            }
+
+            .actions {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="receipt">
+        <div class="brand">HomeService</div>
+        <h1>Payment Receipt</h1>
+        <div class="muted">Thank you for using our home service.</div>
+
+        <div class="status">&#10003; Payment Successful</div>
+
+        <div class="receipt-no">
+            <span class="muted">Receipt Number</span>
+            <strong>@receiptNumber</strong>
+        </div>
+
+        <div class="row"><span>Booking ID</span><strong>#BK-@bookingId</strong></div>
+        <div class="row"><span>Service</span><strong>@Model.ServiceName</strong></div>
+        <div class="row"><span>Payment Method</span><strong>@Model.PaymentMethod</strong></div>
+        <div class="row"><span>Payment Date</span><strong>@Model.PaymentDate?.ToString("dd MMM yyyy hh:mm tt")</strong></div>
+        <div class="row amount"><span>Amount Paid</span><strong>$@((Model.PaidAmount ?? Model.Price).ToString("0.00"))</strong></div>
+
+        <div class="note">This receipt confirms that a payment was recorded in the HomeService demo system.</div>
+    </main>
+
+    <div class="actions">
+        <button class="btn" type="button" onclick="window.print()">Print Receipt</button>
+        <a class="btn secondary" href="javascript:history.back()">Back to Booking</a>
+    </div>
+</body>
+</html>

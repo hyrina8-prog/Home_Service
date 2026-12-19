@@ -24,30 +24,48 @@ namespace HomeServiceBooking.Controllers
 
             // Dashboard Statistics
             string statsSql = @"
-                SELECT
-                    (SELECT COUNT(*) FROM Booking) AS TotalBookings,
+    WITH LatestAssignment AS
+    (
+        SELECT
+            bs.BookingServiceID,
+            latest.Status
+        FROM BookingService bs
+        OUTER APPLY
+        (
+            SELECT TOP 1
+                ba.Status
+            FROM BookingAssignment ba
+            WHERE ba.BookingServiceID = bs.BookingServiceID
+            ORDER BY
+                ba.AssignedAt DESC,
+                ba.AssignmentID DESC
+        ) latest
+    )
+    SELECT
+        (SELECT COUNT(*) FROM Booking) AS TotalBookings,
 
-                    (SELECT COUNT(*) FROM Booking
-                     WHERE Status = 'Pending') AS PendingBookings,
+        (SELECT COUNT(DISTINCT BookingServiceID)
+        FROM BookingAssignment) AS AssignedServices,
 
-                    (SELECT COUNT(*) FROM Booking
-                     WHERE Status = 'Confirmed') AS ConfirmedBookings,
+        (SELECT COUNT(*) FROM LatestAssignment
+         WHERE Status = 'Started') AS StartedServices,
 
-                    (SELECT COUNT(*) FROM Booking
-                     WHERE Status = 'In Progress') AS InProgressBookings,
+        (SELECT COUNT(*) FROM LatestAssignment
+         WHERE Status = 'In Progress') AS InProgressServices,
 
-                    (SELECT COUNT(*) FROM Booking
-                     WHERE Status = 'Completed') AS CompletedBookings,
+        (SELECT COUNT(*) FROM LatestAssignment
+         WHERE Status IN ('Completed', 'Completed (Unpaid)')
+        ) AS CompletedServices,
 
-                    (SELECT COUNT(*) FROM Provider) AS TotalProviders,
+        (SELECT COUNT(*) FROM Provider) AS TotalProviders,
 
-                    (SELECT COUNT(*) FROM Customer) AS TotalCustomers,
+        (SELECT COUNT(*) FROM Customer) AS TotalCustomers,
 
-                    (SELECT COUNT(*) FROM Service) AS TotalServices,
+        (SELECT COUNT(*) FROM Service) AS TotalServices,
 
-                    (SELECT COALESCE(SUM(Amount), 0)
-                     FROM Payment
-                     WHERE PaymentStatus = 'Paid') AS TotalRevenue";
+        (SELECT COALESCE(SUM(Amount), 0)
+         FROM Payment
+         WHERE PaymentStatus = 'Paid') AS TotalRevenue";
 
             using (var command = new SqlCommand(statsSql, connection))
             using (var reader = await command.ExecuteReaderAsync())
@@ -58,16 +76,16 @@ namespace HomeServiceBooking.Controllers
                         reader.GetOrdinal("TotalBookings"));
 
                     ViewBag.PendingBookings = reader.GetInt32(
-                        reader.GetOrdinal("PendingBookings"));
+                    reader.GetOrdinal("AssignedServices"));
 
                     ViewBag.ConfirmedBookings = reader.GetInt32(
-                        reader.GetOrdinal("ConfirmedBookings"));
+                        reader.GetOrdinal("StartedServices"));
 
                     ViewBag.InProgressBookings = reader.GetInt32(
-                        reader.GetOrdinal("InProgressBookings"));
+                        reader.GetOrdinal("InProgressServices"));
 
                     ViewBag.CompletedBookings = reader.GetInt32(
-                        reader.GetOrdinal("CompletedBookings"));
+                        reader.GetOrdinal("CompletedServices"));
 
                     ViewBag.TotalProviders = reader.GetInt32(
                         reader.GetOrdinal("TotalProviders"));
@@ -213,6 +231,60 @@ namespace HomeServiceBooking.Controllers
             }
 
             ViewBag.RecentBookings = recentBookings;
+
+            // Recent Booking Service Statuses
+            var recentBookingStatuses = new Dictionary<int, List<string>>();
+
+            string statusSql = @"
+                SELECT
+                    bs.BookingID,
+                    COALESCE(latest.Status, b.Status) AS ServiceStatus
+                FROM BookingService bs
+                INNER JOIN Booking b
+                    ON bs.BookingID = b.BookingID
+                OUTER APPLY
+                (
+                    SELECT TOP 1
+                        ba.Status
+                    FROM BookingAssignment ba
+                    WHERE ba.BookingServiceID = bs.BookingServiceID
+                    ORDER BY
+                        ba.AssignedAt DESC,
+                        ba.AssignmentID DESC
+                ) latest
+                WHERE bs.BookingID IN
+                (
+                    SELECT TOP 5 BookingID
+                    FROM Booking
+                    ORDER BY BookingDate DESC
+                )
+                ORDER BY bs.BookingID;
+            ";
+
+            using (var command = new SqlCommand(statusSql, connection))
+            using (var reader = await command.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    int bookingId = reader.GetInt32(
+                        reader.GetOrdinal("BookingID"));
+
+                    string status = reader.GetString(
+                        reader.GetOrdinal("ServiceStatus"));
+
+                    if (!recentBookingStatuses.ContainsKey(bookingId))
+                    {
+                        recentBookingStatuses[bookingId] = new List<string>();
+                    }
+
+                    if (!recentBookingStatuses[bookingId].Contains(status))
+                    {
+                        recentBookingStatuses[bookingId].Add(status);
+                    }
+                }
+            }
+
+            ViewBag.RecentBookingStatuses = recentBookingStatuses;
 
             return View();
         }

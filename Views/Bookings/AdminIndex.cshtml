@@ -1,17 +1,51 @@
 ﻿@model IEnumerable<HomeServiceBooking.Models.Booking>
 
 @{
-    Layout = null;
+    Layout = "_Layout";
     ViewData["Title"] = "Admin Booking Management";
 
+
     var bookings = Model?.ToList() ?? new List<HomeServiceBooking.Models.Booking>();
-    var total = bookings.Count;
-    var pendingAssignment = bookings.Count(b => !b.BookingServices.SelectMany(bs => bs.BookingAssignments).Any());
-    var assigned = bookings.Count(b => b.BookingServices.SelectMany(bs => bs.BookingAssignments).Any()
-        && !new[] { "In Progress", "Completed", "Cancelled" }.Contains(b.Status ?? "", StringComparer.OrdinalIgnoreCase));
-    var inProgress = bookings.Count(b => string.Equals(b.Status, "In Progress", StringComparison.OrdinalIgnoreCase));
-    var completed = bookings.Count(b => string.Equals(b.Status, "Completed", StringComparison.OrdinalIgnoreCase));
-    var cancelled = bookings.Count(b => string.Equals(b.Status, "Cancelled", StringComparison.OrdinalIgnoreCase));
+
+    // Create one record for each Booking Service
+    var serviceRows = bookings
+        .SelectMany(b => b.BookingServices.Select(bs => new
+        {
+            Booking = b,
+            BookingService = bs,
+            Assignment = bs.BookingAssignments
+                .OrderByDescending(a => a.AssignedAt)
+                .FirstOrDefault(),
+            Status = bs.BookingAssignments
+                .OrderByDescending(a => a.AssignedAt)
+                .FirstOrDefault()?.Status ?? b.Status ?? "Pending"
+        }))
+        .ToList();
+
+    var total = serviceRows.Count;
+
+    var pendingAssignment = serviceRows.Count(x =>
+        string.Equals(x.Status, "Pending", StringComparison.OrdinalIgnoreCase));
+
+    var assigned = serviceRows.Count(x =>
+        string.Equals(x.Status, "Assigned", StringComparison.OrdinalIgnoreCase));
+
+    var confirmed = serviceRows.Count(x =>
+        string.Equals(x.Status, "Confirmed", StringComparison.OrdinalIgnoreCase));
+
+    var started = serviceRows.Count(x =>
+        string.Equals(x.Status, "Started", StringComparison.OrdinalIgnoreCase));
+
+    var inProgress = serviceRows.Count(x =>
+        string.Equals(x.Status, "In Progress", StringComparison.OrdinalIgnoreCase));
+
+    var completed = serviceRows.Count(x =>
+        string.Equals(x.Status, "Completed", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(x.Status, "Completed (Unpaid)", StringComparison.OrdinalIgnoreCase));
+
+    var cancelled = serviceRows.Count(x =>
+        string.Equals(x.Status, "Cancelled", StringComparison.OrdinalIgnoreCase));
+
 
     var serviceNamesAll = bookings.SelectMany(b => b.BookingServices)
         .Where(bs => bs.Service != null).Select(bs => bs.Service!.ServiceName)
@@ -19,15 +53,7 @@
 
     var todayText = DateTime.Now.ToString("dd MMMM yyyy, dddd");
 }
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bookings Management - HomeService</title>
 
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
     <style>
         * {
@@ -41,119 +67,10 @@
             color: #192440;
         }
 
-
-
-        /* Admin topbar */
-        .topbar {
-            height: 75px;
-            background: white;
-            position: fixed;
-            top: 0;
-            left: 250px;
-            right: 0;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            padding: 0 35px;
-            box-shadow: 0 2px 8px rgba(0,0,0,.06);
-            z-index: 15;
-        }
-
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 22px;
-        }
-
-        .notification {
-            color: #192440;
-            font-size: 19px;
-        }
-
-        .profile-dropdown {
-            position: relative;
-        }
-
-        .profile-button {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            border: none;
-            background: transparent;
-            cursor: pointer;
-            color: #192440;
-            font-size: 15px;
-            font-weight: 600;
-        }
-
-        .avatar {
-            width: 43px;
-            height: 43px;
-            background: #e3c56d;
-            color: #192440;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .profile-button .fa-chevron-down {
-            font-size: 11px;
-            color: #888;
-        }
-
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            top: 58px;
-            right: 0;
-            width: 190px;
-            background: white;
-            border: 1px solid #eee;
-            border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0,0,0,.12);
-            padding: 8px;
-            z-index: 1000;
-        }
-
-            .dropdown-menu.show {
-                display: block;
-            }
-
-            .dropdown-menu a,
-            .dropdown-menu button {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                width: 100%;
-                padding: 12px;
-                color: #192440;
-                text-decoration: none;
-                font-size: 13px;
-                background: none;
-                border: none;
-                border-radius: 7px;
-                cursor: pointer;
-                text-align: left;
-            }
-
-                .dropdown-menu a:hover,
-                .dropdown-menu button:hover {
-                    background: #f4f5f9;
-                    color: #c49a3e;
-                }
-
-            .dropdown-menu .logout-item {
-                color: #dc3545;
-                border-top: 1px solid #eee;
-                border-radius: 0 0 7px 7px;
-            }
-
-        /* Main */
         .main {
-            margin-left: 250px;
-            padding: 105px 35px 35px;
+            width: 100%;
+            margin-left: 0;
+            padding: 30px 28px 35px;
         }
 
         .page-header {
@@ -741,7 +658,7 @@
 
         /* Admin Booking UI - admin overview design */
         .main {
-            padding: 105px 28px 35px;
+            padding: 30px 28px 35px;
         }
 
         .admin-stats .stat-card {
@@ -1047,39 +964,84 @@
         }
 
     </style>
-    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
-</head>
+  
 
-<body>
 
-    <!-- Shared sidebar renders the menu for the signed-in role -->
-    <partial name="_Sidebar" />
 
-    <!-- Admin topbar -->
-    <partial name="_Navbar" />
+        <!-- Main Content -->
+        <main class="main">
+            <div class="page-header">
+                <div>
+                    <h1>Booking</h1>
+                    <p>View and manage all service bookings in the system.</p>
+                </div>
 
-    <!-- Main Content -->
-    <main class="main">
-        <div class="page-header">
-            <div>
-                <h1>Booking</h1>
-                <p>View and manage all service bookings in the system.</p>
             </div>
 
-        </div>
+                <!-- Admin summary cards: all values are calculated from real bookings -->
+                @{
+                var pendingCount = bookings.Count(b =>
+                {
+                    var assignments = b.BookingServices
+                .SelectMany(bs => bs.BookingAssignments)
+                .ToList();
 
-        <!-- Admin summary cards: all values are calculated from real bookings -->
-        @{
-            var pendingCount = bookings.Count(b => string.Equals(b.Status, "Pending", StringComparison.OrdinalIgnoreCase));
-            var confirmedCount = bookings.Count(b => string.Equals(b.Status, "Confirmed", StringComparison.OrdinalIgnoreCase));
-            var averageBookingAmount = total > 0
-            ? bookings.Average(b => b.BookingServices.Sum(bs => bs.PriceAtBooking))
-            : 0m;
-        }
+                    var status = assignments.Any()
+                ? assignments.Last().Status
+                : b.Status;
+
+                    return string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase);
+                });
+
+                var confirmedCount = bookings.Count(b =>
+                {
+                    var assignments = b.BookingServices
+                .SelectMany(bs => bs.BookingAssignments)
+                .ToList();
+
+                    var status = assignments.Any()
+                ? assignments.Last().Status
+                : b.Status;
+
+                    return string.Equals(status, "Confirmed", StringComparison.OrdinalIgnoreCase);
+                });
+
+                var inProgressCount = bookings.Count(b =>
+                string.Equals(
+                b.BookingServices.SelectMany(bs => bs.BookingAssignments)
+                .LastOrDefault()?.Status ?? b.Status,
+                "In Progress",
+                StringComparison.OrdinalIgnoreCase));
+
+                var completedCount = bookings.Count(b =>
+                {
+                    var status = b.BookingServices
+                .SelectMany(bs => bs.BookingAssignments)
+                .LastOrDefault()?.Status ?? b.Status;
+
+                    return status == "Completed" || status == "Completed (Unpaid)";
+                });
+                    var assignedCount = bookings.Count(b =>
+                    string.Equals(
+                    b.BookingServices.SelectMany(bs => bs.BookingAssignments)
+                    .LastOrDefault()?.Status,
+                    "Assigned",
+                    StringComparison.OrdinalIgnoreCase));
+
+                    var startedCount = bookings.Count(b =>
+                    string.Equals(
+                    b.BookingServices.SelectMany(bs => bs.BookingAssignments)
+                    .LastOrDefault()?.Status,
+                    "Started",
+                    StringComparison.OrdinalIgnoreCase));
+                    var averageBookingAmount = total > 0
+                    ? bookings.Average(b => b.BookingServices.Sum(bs => bs.PriceAtBooking))
+                    : 0m;
+                }
         <div class="stats admin-stats">
             <div class="stat-card card-purple">
                 <div class="stat-icon total-icon"><i class="fa-regular fa-calendar"></i></div>
-                <div class="stat-content"><p>Total Bookings</p><h2>@total</h2><div class="sub-text">All service bookings</div></div>
+                <div class="stat-content"><p>Total Services</p><h2>@total</h2><div class="sub-text">All service bookings</div></div>
             </div>
             <div class="stat-card card-green">
                 <div class="stat-icon pending-icon"><i class="fa-regular fa-clock"></i></div>
@@ -1091,7 +1053,11 @@
             </div>
             <div class="stat-card card-blue">
                 <div class="stat-icon progress-icon"><i class="fa-solid fa-user"></i></div>
-                <div class="stat-content"><p>Completed</p><h2>@completed</h2><div class="sub-text">Services completed</div></div>
+            <div class="stat-content">
+                <p>Completed</p>
+                <h2>@completedCount</h2>
+                <div class="sub-text">Services completed</div>
+            </div>
             </div>
             <div class="stat-card card-red">
                 <div class="stat-icon cancelled-icon"><i class="fa-solid fa-dollar-sign"></i></div>
@@ -1102,12 +1068,38 @@
         <div class="table-card">
             <div class="table-header"><h3>All Bookings</h3></div>
             <div class="booking-tabs" id="bookingTabs">
-                <button type="button" class="booking-tab active" data-tab="all">All <span class="tab-count">@total</span></button>
-                <button type="button" class="booking-tab" data-tab="pending">Pending <span class="tab-count">@pendingCount</span></button>
-                <button type="button" class="booking-tab" data-tab="confirmed">Confirmed <span class="tab-count">@confirmedCount</span></button>
-                <button type="button" class="booking-tab" data-tab="in progress">In Progress <span class="tab-count">@inProgress</span></button>
-                <button type="button" class="booking-tab" data-tab="completed">Completed <span class="tab-count">@completed</span></button>
-                <button type="button" class="booking-tab" data-tab="cancelled">Cancelled <span class="tab-count">@cancelled</span></button>
+
+            <button type="button" class="booking-tab active" data-tab="all">
+                All <span class="tab-count">@total</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="pending">
+                Pending <span class="tab-count">@pendingAssignment</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="confirmed">
+                Confirmed <span class="tab-count">@confirmed</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="assigned">
+                Assigned <span class="tab-count">@assigned</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="started">
+                Started <span class="tab-count">@started</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="in progress">
+                In Progress <span class="tab-count">@inProgress</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="completed">
+                Completed <span class="tab-count">@completed</span>
+            </button>
+
+            <button type="button" class="booking-tab" data-tab="cancelled">
+                Cancelled <span class="tab-count">@cancelled</span>
+            </button>
             </div>
 
             <div class="filters">
@@ -1124,50 +1116,145 @@
             <div class="table-responsive">
                 <table>
                     <thead><tr><th>BOOKING ID</th><th>CUSTOMER</th><th>SERVICE</th><th>PROVIDER</th><th>DATE &amp; TIME</th><th>STATUS</th><th>TOTAL AMOUNT</th><th>ACTIONS</th></tr></thead>
-                    <tbody id="bookingTable">
-                        @if (bookings.Any())
-                        {
-                            @foreach (var booking in bookings)
-                            {
-                                var serviceNames = booking.BookingServices.Where(bs => bs.Service != null).Select(bs => bs.Service!.ServiceName).Distinct().ToList();
-                                var categoryNames = booking.BookingServices.Where(bs => bs.Service?.Category != null).Select(bs => bs.Service!.Category!.CategoryName).Distinct().ToList();
-                                var providerNames = booking.BookingServices.SelectMany(bs => bs.BookingAssignments).Where(ba => ba.Provider?.User != null).Select(ba => ba.Provider!.User!.FullName).Distinct().ToList();
-                                var totalAmount = booking.BookingServices.Sum(bs => bs.PriceAtBooking);
-                                var customerName = booking.Customer?.User?.FullName ?? "Unknown Customer";
-                                var customerEmail = booking.Customer?.User?.Email ?? "";
-                                var customerPhone = booking.Customer?.User?.Phone ?? "No phone";
-                                var serviceText = serviceNames.Any() ? string.Join(", ", serviceNames) : "No service assigned";
-                                var providerText = providerNames.Any() ? string.Join(", ", providerNames) : "-";
-                                var categoryText = categoryNames.Any() ? string.Join(", ", categoryNames) : "uncategorized";
-                                var status = booking.Status ?? "";
-                                var statusClass = status.ToLower() switch { "pending" => "status-pending", "confirmed" or "assigned" => "status-confirmed", "in progress" => "status-in-progress", "completed" => "status-completed", "cancelled" => "status-cancelled", _ => "status-default" };
-                                var bookingDateText = booking.ScheduledDate.ToString("dd MMM yyyy");
-                                var bookingTimeText = booking.ScheduledTime.ToString(@"hh\:mm");
-                                var paymentText = booking.Payments.Any() ? string.Join(", ", booking.Payments.Select(p => p.PaymentStatus).Distinct()) : "Unpaid";
-                                var paymentClass = booking.Payments.Any(p => string.Equals(p.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase)) ? "payment-paid" : "payment-pending";
-                                var assignmentState = providerNames.Any() ? "assigned" : "pending-assignment";
-                                var addressText = booking.Address ?? "Address not provided";
-                                <tr class="booking-row" data-search="@($"{booking.BookingID} {customerName} {customerEmail} {serviceText} {providerText} {addressText}".ToLower())" data-service="@serviceText.ToLower()" data-status="@status.ToLower()" data-assignment="@assignmentState" data-payment="@paymentText.ToLower()" data-date="@booking.ScheduledDate.ToString("yyyy-MM-dd")">
-                                    <td><span class="booking-id">#BK-@booking.BookingID</span></td>
-                                    <td><div class="customer-cell"><span class="customer-avatar">@(customerName == "Unknown Customer" ? "?" : customerName.Substring(0, 1).ToUpper())</span><div><div class="customer-name">@customerName</div><div class="sub-text">@customerPhone</div></div></div></td>
-                                    <td><div class="service-cell"><span class="service-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span><div><div class="service-name">@serviceText</div><div class="sub-text">@categoryText</div></div></div></td>
-                                    <td><span class="provider-name">@providerText</span></td>
-                                    <td><div class="date-text">@bookingDateText</div><div class="sub-text">@bookingTimeText</div></td>
-                                    <td><span class="status @statusClass">@(string.IsNullOrWhiteSpace(status) ? "Unknown" : status)</span></td>
-                                    <td><span class="amount">$@totalAmount.ToString("N2")</span></td>
-                                    <td class="action-cell"><button type="button" class="view-btn" data-id="@booking.BookingID" data-customer="@customerName" data-email="@customerEmail" data-phone="@customerPhone" data-address="@addressText" data-service="@serviceText" data-provider="@providerText" data-date="@bookingDateText" data-time="@bookingTimeText" data-status="@status" data-amount="@totalAmount.ToString("N2")" data-notes="@(booking.Notes ?? "No notes")" data-payment="@paymentText"><i class="fa-solid fa-ellipsis-vertical"></i></button></td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="8" class="empty"><i class="fa-regular fa-calendar-xmark"></i><p>No bookings found.</p></td></tr>
-                        }
-                    </tbody>
+                   
+<tbody id="bookingTable">
+    @if (bookings.Any())
+    {
+        @foreach (var booking in bookings)
+        {
+            var customerName = booking.Customer?.User?.FullName ?? "Unknown Customer";
+            var customerEmail = booking.Customer?.User?.Email ?? "";
+            var customerPhone = booking.Customer?.User?.Phone ?? "No phone";
+            var addressText = booking.Address ?? "Address not provided";
+
+            var bookingDateText = booking.ScheduledDate.ToString("dd MMM yyyy");
+            var bookingTimeText = booking.ScheduledTime.ToString(@"hh\:mm");
+
+            var paymentText = booking.Payments.Any()
+                ? string.Join(", ", booking.Payments.Select(p => p.PaymentStatus).Distinct())
+                : "Unpaid";
+
+            var paymentClass = booking.Payments.Any(p =>
+                string.Equals(p.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase))
+                ? "payment-paid"
+                : "payment-pending";
+
+            @foreach (var bookingService in booking.BookingServices)
+            {
+                var serviceName = bookingService.Service?.ServiceName ?? "Unknown Service";
+                var categoryName = bookingService.Service?.Category?.CategoryName ?? "Uncategorized";
+
+                var assignment = bookingService.BookingAssignments
+                    .OrderByDescending(a => a.AssignedAt)
+                    .FirstOrDefault();
+
+                var providerName = assignment?.Provider?.User?.FullName ?? "-";
+
+                var status = assignment?.Status ?? booking.Status ?? "Pending";
+
+                var statusClass = status.ToLowerInvariant() switch
+                {
+                    "pending" => "status-pending",
+                    "confirmed" or "assigned" => "status-confirmed",
+                    "started" or "in progress" => "status-in-progress",
+                    "completed" or "completed (unpaid)" => "status-completed",
+                    "cancelled" => "status-cancelled",
+                    _ => "status-default"
+                };
+
+                var serviceAmount = bookingService.PriceAtBooking;
+
+                <tr class="booking-row"
+                    data-search="@($"{booking.BookingID} {customerName} {customerEmail} {serviceName} {providerName} {addressText}".ToLower())"
+                    data-service="@serviceName.ToLower()"
+                    data-status="@status.ToLower()"
+                    data-assignment="@(assignment != null ? "assigned" : "pending-assignment")"
+                    data-payment="@paymentText.ToLower()"
+                    data-date="@booking.ScheduledDate.ToString("yyyy-MM-dd")">
+
+                    <td>
+                        <span class="booking-id">#BK-@booking.BookingID</span>
+                    </td>
+
+                    <td>
+                        <div class="customer-cell">
+                            <span class="customer-avatar">
+                                @(customerName == "Unknown Customer" ? "?" : customerName.Substring(0, 1).ToUpper())
+                            </span>
+                            <div>
+                                <div class="customer-name">@customerName</div>
+                                <div class="sub-text">@customerPhone</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>
+                        <div class="service-cell">
+                            <span class="service-icon">
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
+                            </span>
+                            <div>
+                                <div class="service-name">@serviceName</div>
+                                <div class="sub-text">@categoryName</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>
+                        <span class="provider-name">@providerName</span>
+                    </td>
+
+                    <td>
+                        <div class="date-text">@bookingDateText</div>
+                        <div class="sub-text">@bookingTimeText</div>
+                    </td>
+
+                    <td>
+                        <span class="status @statusClass">@status</span>
+                    </td>
+
+                    <td>
+                        <span class="amount">$@serviceAmount.ToString("N2")</span>
+                    </td>
+
+                    <td class="action-cell">
+                        <button type="button"
+                                class="view-btn"
+                                data-id="@booking.BookingID"
+                                data-customer="@customerName"
+                                data-email="@customerEmail"
+                                data-phone="@customerPhone"
+                                data-address="@addressText"
+                                data-service="@serviceName"
+                                data-provider="@providerName"
+                                data-date="@bookingDateText"
+                                data-time="@bookingTimeText"
+                                data-status="@status"
+                                data-amount="@serviceAmount.ToString("N2")"
+                                data-notes="@(booking.Notes ?? "No notes")"
+                                data-payment="@paymentText">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        }
+    }
+    else
+    {
+        <tr>
+            <td colspan="8" class="empty">
+                <i class="fa-regular fa-calendar-xmark"></i>
+                <p>No bookings found.</p>
+            </td>
+        </tr>
+    }
+</tbody>
+
                 </table>
                 <div class="no-results" id="noResults">No matching bookings found.</div>
             </div>
-            <div class="table-footer" id="resultCount">Showing @total bookings</div>
+            <div class="table-footer" id="resultCount">Showing @total services</div>
         </div>
     </main>
 
@@ -1251,17 +1338,9 @@
     </div>
 
     <script>
-        // Admin profile dropdown
-        function toggleProfileMenu() {
-            document.getElementById("profileMenu").classList.toggle("show");
-        }
+       
 
-        document.addEventListener("click", function (event) {
-            const dropdown = document.querySelector(".profile-dropdown");
-            if (dropdown && !dropdown.contains(event.target)) {
-                document.getElementById("profileMenu").classList.remove("show");
-            }
-        });
+        
 
         // Search, tabs and filters (client-side filtering of real server-rendered bookings)
         const searchInput = document.getElementById("searchInput");
@@ -1309,14 +1388,26 @@
                 if (dateMode === "today") matchesDate = rowDate && rowDate.getTime() === today.getTime();
                 if (dateMode === "week") matchesDate = rowDate && rowDate >= weekStart && rowDate <= today;
                 if (dateMode === "month") matchesDate = rowDate && rowDate >= monthStart && rowDate <= today;
-                let matchesTab = activeTab === "all" || rowStatus === activeTab;
-                if (activeTab === "assigned") matchesTab = rowAssignment === "assigned";
-                if (activeTab === "pending-assignment") matchesTab = rowAssignment === "pending-assignment";
+                        let matchesTab = activeTab === "all" || rowStatus === activeTab;
+
+                            if (activeTab === "completed") {
+                                matchesTab =
+                                    rowStatus === "completed" ||
+                                    rowStatus === "completed (unpaid)";
+                            }
+
+                        if (activeTab === "assigned") {
+                            matchesTab = rowStatus === "assigned";
+                        }
+
+                        if (activeTab === "started") {
+                            matchesTab = rowStatus === "started";
+                        }
                 const show = matchesSearch && matchesService && matchesStatus && matchesPayment && matchesDate && matchesTab;
                 row.style.display = show ? "" : "none";
                 if (show) visible++;
             });
-            resultCount.innerText = "Showing " + visible + " of " + rows.length + " bookings";
+            resultCount.innerText = "Showing " + visible + " of " + rows.length + " services";
             noResults.style.display = visible === 0 ? "block" : "none";
         }
         [searchInput, dateFilter, serviceFilter, statusFilter, paymentFilter].forEach(control => {
@@ -1366,7 +1457,7 @@
             detailsModal.classList.add("show");
             detailsModal.setAttribute("aria-hidden", "false");
             document.body.classList.add("modal-open");
-        }
+           }
 
         function hideDetails() {
             detailsModal.classList.remove("show");
@@ -1399,5 +1490,3 @@
         });
     </script>
 
-</body>
-</html>

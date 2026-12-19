@@ -95,6 +95,8 @@ public class ServicesController(DbConnectionFactory factory) : Controller
         return View(services);
     }
 
+
+
     public async Task<IActionResult> Categories()
     {
         var categories = new List<CategoryItem>();
@@ -103,10 +105,20 @@ public class ServicesController(DbConnectionFactory factory) : Controller
         await connection.OpenAsync();
 
         const string sql = @"
-            SELECT CategoryID, CategoryName, Description, ImagePath
-            FROM Category
-            WHERE IsActive = 1
-            ORDER BY CategoryName;";
+        SELECT
+            c.CategoryID,
+            c.CategoryName,
+            c.Description,
+            c.ImagePath,
+            (
+                SELECT COUNT(*)
+                FROM [Service] s
+                WHERE s.CategoryID = c.CategoryID
+                  AND s.IsActive = 1
+            ) AS ServiceCount
+        FROM Category c
+        WHERE c.IsActive = 1
+        ORDER BY c.CategoryName;";
 
         await using var command = new SqlCommand(sql, connection);
         await using var reader = await command.ExecuteReaderAsync();
@@ -118,12 +130,15 @@ public class ServicesController(DbConnectionFactory factory) : Controller
                 Id = reader.GetInt32(0),
                 Name = reader.GetString(1),
                 Description = reader.IsDBNull(2) ? null : reader.GetString(2),
-                ImagePath = reader.IsDBNull(3) ? null : reader.GetString(3)
+                ImagePath = reader.IsDBNull(3) ? null : reader.GetString(3),
+                ServiceCount = reader.GetInt32(4)
             });
         }
 
         return View(categories);
     }
+
+
 
     public async Task<IActionResult> Details(int id)
     {

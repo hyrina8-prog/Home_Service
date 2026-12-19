@@ -162,5 +162,94 @@ namespace HomeServiceBooking.Controllers
 
             return View(requests);
         }
+
+
+        // APPROVE LEAVE REQUEST
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Approve(
+            int id,
+            string? managerNote)
+        {
+            using var connection = _factory.CreateConnection();
+            await connection.OpenAsync();
+
+            string sql = @"
+        UPDATE ProviderLeaveRequest
+        SET
+            Status = 'Approved',
+            ManagerNote = @ManagerNote,
+            ReviewedAt = GETDATE()
+        WHERE LeaveRequestID = @ID
+          AND Status = 'Pending'";
+
+            using var command = new SqlCommand(sql, connection);
+
+            command.Parameters.AddWithValue("@ID", id);
+            command.Parameters.AddWithValue(
+                "@ManagerNote",
+                string.IsNullOrWhiteSpace(managerNote)
+                    ? DBNull.Value
+                    : managerNote.Trim());
+
+            int rows = await command.ExecuteNonQueryAsync();
+
+            if (rows > 0)
+            {
+                TempData["Success"] = "Leave request approved successfully.";
+            }
+            else
+            {
+                TempData["Error"] =
+                    "Leave request not found or already reviewed.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+
+        // REJECT LEAVE REQUEST
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reject(
+            int id,
+            string? managerNote)
+        {
+            using var connection = _factory.CreateConnection();
+            await connection.OpenAsync();
+
+            string sql = @"
+        UPDATE ProviderLeaveRequest
+        SET
+            Status = 'Rejected',
+            ManagerNote = @ManagerNote,
+            ReviewedAt = GETDATE()
+        WHERE LeaveRequestID = @ID
+          AND Status = 'Pending'";
+
+            using var command = new SqlCommand(sql, connection);
+
+            command.Parameters.AddWithValue("@ID", id);
+            command.Parameters.AddWithValue(
+                "@ManagerNote",
+                string.IsNullOrWhiteSpace(managerNote)
+                    ? DBNull.Value
+                    : managerNote.Trim());
+
+            int rows = await command.ExecuteNonQueryAsync();
+
+            if (rows > 0)
+            {
+                TempData["Success"] = "Leave request rejected successfully.";
+            }
+            else
+            {
+                TempData["Error"] =
+                    "Leave request not found or already reviewed.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
     }
 }

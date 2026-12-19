@@ -7,50 +7,143 @@
 <section class="full-banner-hero category-banner">
     <img src="~/images/Category_Hero.png" alt="Home service categories" />
     <div class="banner-text">
-        <span class="eyebrow">EXPLORE HOME SERVICES</span>
-        <h1>Categories</h1>
-        <p>Explore our available home service categories and choose the service you need.</p>
+        <span class="eyebrow">CATEGORIES</span>
+        <h1>Service Categories</h1>
+        <p>Explore our wide range of professional home services. Choose a category that fits your needs and book trusted experts.</p>
     </div>
 </section>
 
-<section class="section">
-    <div class="container">
-        <div class="section-heading">
-            <h2>Browse by categories</h2>
-        </div>
+<section class="category-marketplace">
+    <div class="category-marketplace-container">
 
-        @if (Model.Count == 0)
-        {
-            <div class="empty-state">
-                <h3>No categories available</h3>
-                <p>Please check back later.</p>
-            </div>
-        }
-        else
-        {
-            <div class="category-detail-grid">
+        <aside class="category-sidebar">
+            <h3>All Categories</h3>
+
+            <div class="category-sidebar-list">
                 @foreach (var category in Model)
                 {
-                    <article class="category-detail">
-                        @if (!string.IsNullOrWhiteSpace(category.ImagePath))
-                        {
-                            <img src="@category.ImagePath" alt="@category.Name" />
-                        }
-                        else
-                        {
-                            <img src="~/images/Category_Hero.png" alt="@category.Name" />
-                        }
-                        <div>
-                            <h3>@category.Name</h3>
-                            <p>@(string.IsNullOrWhiteSpace(category.Description) ? "Explore services in this category." : category.Description)</p>
-                            <a class="text-link" asp-controller="Services" asp-action="Index"
-                               asp-route-category="@category.Name">
-                                View all services →
-                            </a>
-                        </div>
-                    </article>
+                    <a href="#category-@category.Id" class="category-sidebar-link">
+                        <span>✦</span>
+                        @category.Name
+                    </a>
                 }
             </div>
-        }
+
+            <div class="category-promo">
+                <img src="~/images/Category_Promo.png"
+                     alt="Home service promotion" />
+            </div>
+        </aside>
+
+        <main class="category-main">
+
+            <form method="get"
+                  asp-area="Customer"
+                  asp-controller="Services"
+                  asp-action="Categories"
+                  class="category-search">
+                <input type="text"
+                       id="categorySearch"
+                       placeholder="Search Category....." />
+                <span>⌕</span>
+            </form>
+
+            <h2 class="category-browse-title">Browse by Categories</h2>
+
+            @if (Model == null || Model.Count == 0)
+            {
+                <div class="empty-state">
+                    <h3>No categories available</h3>
+                    <p>Please check back later.</p>
+                </div>
+            }
+            else
+            {
+                <div class="category-list" id="categoryList">
+
+                    @foreach (var category in Model)
+                    {
+                        <article class="category-row"
+                                 id="category-@category.Id"
+                                 data-name="@category.Name.ToLowerInvariant()">
+
+                            <div class="category-row-image">
+                                @if (!string.IsNullOrWhiteSpace(category.ImagePath))
+                                {
+                                    <img src="@category.ImagePath"
+                                         alt="@category.Name" />
+                                }
+                                else
+                                {
+                                    <img src="~/images/Category_Hero.png"
+                                         alt="@category.Name" />
+                                }
+                            </div>
+
+                            <div class="category-row-info">
+                                <div class="category-row-heading">
+                                    <span class="category-row-icon">✦</span>
+                                    <h3>@category.Name</h3>
+                                </div>
+
+                                <p>
+                                    @(string.IsNullOrWhiteSpace(category.Description)
+                                        ? "Explore professional services in this category."
+                                        : category.Description)
+                                </p>
+
+                                <a class="category-view-link"
+                                   asp-area="Customer"
+                                   asp-controller="Services"
+                                   asp-action="Index"
+                                   asp-route-category="@category.Name">
+                                    View all services →
+                                </a>
+                            </div>
+
+                            <div class="category-row-count">
+                                <strong>@category.ServiceCount</strong>
+                                <span>Services</span>
+
+                                <a asp-area="Customer"
+                                   asp-controller="Services"
+                                   asp-action="Index"
+                                   asp-route-category="@category.Name">
+                                    Explore <span>→</span>
+                                </a>
+                            </div>
+
+                        </article>
+                    }
+
+                </div>
+
+                <div class="category-no-result" id="categoryNoResult" hidden>
+                    No matching categories found.
+                </div>
+            }
+
+        </main>
     </div>
 </section>
+
+<script>
+    const categorySearch = document.getElementById("categorySearch");
+    const categoryRows = document.querySelectorAll(".category-row");
+    const noResult = document.getElementById("categoryNoResult");
+
+    categorySearch?.addEventListener("input", function () {
+        const keyword = this.value.toLowerCase().trim();
+        let visibleCount = 0;
+
+        categoryRows.forEach(row => {
+            const matched = row.dataset.name.includes(keyword);
+            row.style.display = matched ? "grid" : "none";
+            if (matched) visibleCount++;
+        });
+
+        if (noResult) {
+            noResult.hidden = visibleCount !== 0;
+        }
+    });
+</script>

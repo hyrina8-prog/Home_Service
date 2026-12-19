@@ -5,6 +5,10 @@
 
     var recentBookings = ViewBag.RecentBookings
         as IEnumerable<Booking> ?? Enumerable.Empty<Booking>();
+
+    var recentBookingStatuses = ViewBag.RecentBookingStatuses
+        as Dictionary<int, List<string>>
+        ?? new Dictionary<int, List<string>>();
 }
 
 <!DOCTYPE html>
@@ -472,12 +476,12 @@
 
             <div class="status-grid">
                 <div class="status-card">
-                    <p><i class="fa-regular fa-clock"></i> Pending</p>
+                    <p><i class="fa-regular fa-clock"></i> Assigned</p>
                     <h2>@ViewBag.PendingBookings</h2>
                 </div>
 
                 <div class="status-card">
-                    <p><i class="fa-regular fa-circle-check"></i> Confirmed</p>
+                    <p><i class="fa-regular fa-circle-check"></i> Started</p>
                     <h2>@ViewBag.ConfirmedBookings</h2>
                 </div>
 
@@ -532,9 +536,22 @@
                                     <td>@(booking.Customer?.User?.FullName ?? "Unknown")</td>
                                     <td>@booking.ScheduledDate.ToString("dd MMM yyyy")</td>
                                     <td>
-                                        <span class="status-badge">
-                                            @booking.Status
-                                        </span>
+                                        @if (recentBookingStatuses.TryGetValue(
+                                       booking.BookingID, out var statuses) && statuses.Any())
+                                        {
+                                            foreach (var status in statuses)
+                                            {
+                                                <span class="status-badge" style="margin: 2px;">
+                                                    @status
+                                                </span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="status-badge">
+                                                @booking.Status
+                                            </span>
+                                        }
                                     </td>
                                 </tr>
                             }

@@ -106,8 +106,21 @@ namespace HomeServiceBooking.Controllers
                 LEFT JOIN Category cat
                     ON s.CategoryID = cat.CategoryID
 
-                LEFT JOIN BookingAssignment ba
-                    ON bs.BookingServiceID = ba.BookingServiceID
+                OUTER APPLY
+                (
+                    SELECT TOP 1
+                        ba.AssignmentID,
+                        ba.ProviderID,
+                        ba.AssignedAt,
+                        ba.Status,
+                        ba.AssignedBy,
+                        ba.ConfirmedAt
+                    FROM BookingAssignment ba
+                    WHERE ba.BookingServiceID = bs.BookingServiceID
+                    ORDER BY
+                        ba.AssignedAt DESC,
+                        ba.AssignmentID DESC
+                ) ba
 
                 LEFT JOIN Provider p
                     ON ba.ProviderID = p.ProviderID

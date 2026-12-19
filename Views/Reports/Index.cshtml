@@ -7,14 +7,54 @@
     var startDate = ViewBag.StartDate as string ?? DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd");
     var endDate = ViewBag.EndDate as string ?? DateTime.Today.ToString("yyyy-MM-dd");
     var totalBookings = Convert.ToInt32(ViewBag.TotalBookings ?? 0);
-    var completedBookings = Convert.ToInt32(ViewBag.CompletedBookings ?? 0);
+
     var totalRevenue = Convert.ToDecimal(ViewBag.TotalRevenue ?? 0m);
     var availableProviders = Convert.ToInt32(ViewBag.AvailableProviders ?? 0);
 
-    string StatusOf(BookingService bs) => bs.Booking?.Status ?? "Unknown";
-    var inProgress = items.Where(x => string.Equals(StatusOf(x), "In Progress", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count();
-    var pendingPayment = items.Where(x => string.Equals(StatusOf(x), "Pending Payment", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count();
-    var cancelled = items.Where(x => string.Equals(StatusOf(x), "Cancelled", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count();
+
+    // Get the latest status for this individual service from BookingAssignment.
+    // Fall back to Booking.Status only when this service has no assignment.
+    string StatusOf(BookingService bs) =>
+        bs.BookingAssignments?
+            .OrderByDescending(ba => ba.AssignedAt)
+            .ThenByDescending(ba => ba.AssignmentID)
+            .FirstOrDefault()?.Status
+        ?? bs.Booking?.Status
+        ?? "Pending";
+
+    // Count distinct bookings by their latest service status
+    var inProgress = items
+        .Where(x => string.Equals(
+            StatusOf(x), "In Progress",
+            StringComparison.OrdinalIgnoreCase))
+        .Select(x => x.BookingID)
+        .Distinct()
+        .Count();
+
+    var pendingPayment = items
+        .Where(x => string.Equals(
+            StatusOf(x), "Completed (Unpaid)",
+            StringComparison.OrdinalIgnoreCase))
+        .Select(x => x.BookingID)
+        .Distinct()
+        .Count();
+
+    var cancelled = items
+        .Where(x => string.Equals(
+            StatusOf(x), "Cancelled",
+            StringComparison.OrdinalIgnoreCase))
+        .Select(x => x.BookingID)
+        .Distinct()
+        .Count();
+
+    var completedBookings = items
+        .Where(x =>
+            new[] { "Completed", "Completed (Unpaid)" }
+                .Contains(StatusOf(x), StringComparer.OrdinalIgnoreCase))
+        .Select(x => x.BookingID)
+        .Distinct()
+        .Count();
+
 
     var serviceRows = items
         .GroupBy(x => x.Service?.ServiceName ?? "Service")
@@ -22,9 +62,18 @@
         {
             Name = g.Key,
             Total = g.Select(x => x.BookingID).Distinct().Count(),
-            Completed = g.Where(x => string.Equals(StatusOf(x), "Completed", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
+            Completed = g.Where(x =>
+                new[] { "Completed", "Completed (Unpaid)" }
+                    .Contains(StatusOf(x), StringComparer.OrdinalIgnoreCase))
+                .Select(x => x.BookingID)
+                .Distinct()
+                .Count(),
             Progress = g.Where(x => string.Equals(StatusOf(x), "In Progress", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
-            Pending = g.Where(x => string.Equals(StatusOf(x), "Pending Payment", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
+            Pending = g.Where(x =>
+                string.Equals(StatusOf(x), "Completed (Unpaid)", StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.BookingID)
+                .Distinct()
+                .Count(),
             Cancelled = g.Where(x => string.Equals(StatusOf(x), "Cancelled", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
             Value = g.Sum(x => x.PriceAtBooking)
         }).OrderByDescending(x => x.Total).ToList();
@@ -607,13 +656,6 @@
                     <h1>Reports</h1>
                     <p>View key information and performance overview.</p>
                 </div>
-                <form asp-controller="Reports" asp-action="Index" method="get" class="date-filter">
-                    <span aria-hidden="true">▦</span>
-                    <input type="date" name="startDate" value="@startDate" aria-label="Start date" />
-                    <span>–</span>
-                    <input type="date" name="endDate" value="@endDate" aria-label="End date" />
-                    <button type="submit">Apply</button>
-                </form>
             </div>
 
             <div class="report-cards">
@@ -658,14 +700,42 @@
                     </div>
                 </section>
 
+
                 <section class="report-panel">
                     <h2>Booking Status Overview</h2>
                     <div class="panel-body">
                         <div class="status-grid">
-                            <div class="status-box"><div class="status-name">In Progress</div><div class="status-num">@inProgress</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(inProgress * 100.0 / totalBookings, 1))%</div></div>
-                            <div class="status-box pending"><div class="status-name">Pending Payment</div><div class="status-num">@pendingPayment</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(pendingPayment * 100.0 / totalBookings, 1))%</div></div>
-                            <div class="status-box completed"><div class="status-name">Completed</div><div class="status-num">@completedBookings</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(completedBookings * 100.0 / totalBookings, 1))%</div></div>
-                            <div class="status-box cancelled"><div class="status-name">Cancelled</div><div class="status-num">@cancelled</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(cancelled * 100.0 / totalBookings, 1))%</div></div>
+                            <div class="status-box">
+                                <div class="status-name">In Progress</div>
+                                <div class="status-num">@inProgress</div>
+                                <div class="status-percent">
+                                    @(totalBookings == 0 ? 0 : Math.Round(inProgress * 100.0 / totalBookings, 1))%
+                                </div>
+                            </div>
+
+                            <div class="status-box pending">
+                                <div class="status-name">Pending Payment</div>
+                                <div class="status-num">@pendingPayment</div>
+                                <div class="status-percent">
+                                    @(totalBookings == 0 ? 0 : Math.Round(pendingPayment * 100.0 / totalBookings, 1))%
+                                </div>
+                            </div>
+
+                            <div class="status-box completed">
+                                <div class="status-name">Completed</div>
+                                <div class="status-num">@completedBookings</div>
+                                <div class="status-percent">
+                                    @(totalBookings == 0 ? 0 : Math.Round(completedBookings * 100.0 / totalBookings, 1))%
+                                </div>
+                            </div>
+
+                            <div class="status-box cancelled">
+                                <div class="status-name">Cancelled</div>
+                                <div class="status-num">@cancelled</div>
+                                <div class="status-percent">
+                                    @(totalBookings == 0 ? 0 : Math.Round(cancelled * 100.0 / totalBookings, 1))%
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -673,25 +743,54 @@
 
             <section class="report-table-panel">
                 <h2>Booking Summary by Service</h2>
+
                 @if (serviceRows.Count == 0)
                 {
-                    <div class="empty-report"><div class="empty-icon">▧</div><strong>No Bookings Yet</strong><span>Real booking data will appear in this report when customers make bookings.</span></div>
+                    <div class="empty-report">
+                        <div class="empty-icon">▧</div>
+                        <strong>No Bookings Yet</strong>
+                        <span>Real booking data will appear in this report when customers make bookings.</span>
+                    </div>
                 }
                 else
                 {
                     <div class="table-wrap">
                         <table class="report-table">
                             <thead>
-                                <tr><th>Service</th><th>Total Bookings</th><th>Completed</th><th>In Progress</th><th>Pending Payment</th><th>Cancelled</th><th>Booking Value</th></tr>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Total Bookings</th>
+                                    <th>Completed</th>
+                                    <th>In Progress</th>
+                                    <th>Pending Payment</th>
+                                    <th>Cancelled</th>
+                                    <th>Booking Value</th>
+                                </tr>
                             </thead>
                             <tbody>
                                 @foreach (var row in serviceRows)
                                 {
-                                    <tr><td>@row.Name</td><td>@row.Total</td><td>@row.Completed</td><td>@row.Progress</td><td>@row.Pending</td><td>@row.Cancelled</td><td>@row.Value.ToString("C2")</td></tr>
+                                    <tr>
+                                        <td>@row.Name</td>
+                                        <td>@row.Total</td>
+                                        <td>@row.Completed</td>
+                                        <td>@row.Progress</td>
+                                        <td>@row.Pending</td>
+                                        <td>@row.Cancelled</td>
+                                        <td>@row.Value.ToString("C2")</td>
+                                    </tr>
                                 }
                             </tbody>
                             <tfoot>
-                                <tr><td>Total</td><td>@totalBookings</td><td>@completedBookings</td><td>@inProgress</td><td>@pendingPayment</td><td>@cancelled</td><td>@totalServiceValue.ToString("C2")</td></tr>
+                                <tr>
+                                    <td>Total</td>
+                                    <td>@totalBookings</td>
+                                    <td>@completedBookings</td>
+                                    <td>@inProgress</td>
+                                    <td>@pendingPayment</td>
+                                    <td>@cancelled</td>
+                                    <td>@totalServiceValue.ToString("C2")</td>
+                                </tr>
                             </tfoot>
                         </table>
                     </div>

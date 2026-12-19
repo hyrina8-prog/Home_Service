@@ -1,7 +1,7 @@
 @model IEnumerable<HomeServiceBooking.Models.Category>
 
 @{
-    Layout = null;
+    Layout = "_Layout";
     ViewData["Title"] = "Categories Management";
 
     var total = Model.Count();
@@ -11,13 +11,6 @@
     var serviceCounts = ViewBag.ServiceCounts as Dictionary<int, int>;
 }
 
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8" />
-    <title>Categories Management - HomeService</title>
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
     <style>
         * {
@@ -33,60 +26,15 @@
 
 
 
-        /* Topbar */
-        .topbar {
-            height: 74px;
-            background: white;
-            position: fixed;
-            top: 0;
-            left: 250px;
-            right: 0;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            padding: 0 35px;
-            box-shadow: 0 2px 8px #00000008;
-            z-index: 10;
-        }
-
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 25px;
-        }
-
-        .notification {
-            color: #192440;
-            font-size: 19px;
-            position: relative;
-        }
-
-        .admin-profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            border-left: 1px solid #edf0f5;
-            padding-left: 22px;
-            font-weight: bold;
-        }
-
-        .avatar {
-            width: 42px;
-            height: 42px;
-            background: #e3bd60;
-            color: #192440;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-        }
+        
 
         /* Main */
-        .main {
-            margin-left: 250px;
-            padding: 110px 35px 35px;
-        }
+    .main {
+        margin-left: 0;
+        padding: 35px;
+        min-height: 100vh;
+        width: 100%;
+    }
 
         .page-header {
             display: flex;
@@ -566,28 +514,9 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
-</head>
+    
 
-<body>
-
-    <partial name="_Sidebar" />
-
-    <header class="topbar">
-        <div class="topbar-right">
-            <div class="notification">
-                <i class="fa-regular fa-bell"></i>
-            </div>
-
-            <div class="admin-profile">
-                <div class="avatar">
-                    <i class="fa-solid fa-user"></i>
-                </div>
-                <span>Admin</span>
-                <i class="fa-solid fa-chevron-down"></i>
-            </div>
-        </div>
-    </header>
+   
 
     <main class="main">
 
@@ -1077,5 +1006,3 @@
 
     </script>
 
-</body>
-</html>

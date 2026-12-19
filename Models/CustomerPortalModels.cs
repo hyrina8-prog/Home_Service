@@ -15,13 +15,19 @@ public class ServiceItem
     public int DurationMinutes { get; set; } = 60;
 }
 
+
 public class CategoryItem
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public string? Description { get; set; }
     public string? ImagePath { get; set; }
+
+    // Real number of services in this category
+    public int ServiceCount { get; set; }
+
 }
+
 
 public class HomePageViewModel
 {
@@ -82,8 +88,10 @@ public class RegisterInput
     [Required, Compare(nameof(Password))] public string ConfirmPassword { get; set; } = "";
 }
 
+
 public class BookingSummary
 {
+    public List<CustomerServiceSummary> Services { get; set; } = new();
     public string Id { get; set; } = "";
     public string ServiceName { get; set; } = "";
     public string Status { get; set; } = "";
@@ -92,7 +100,42 @@ public class BookingSummary
     public string? Technician { get; set; }
     public decimal Amount { get; set; }
     public string? ImagePath { get; set; }
+
+    // Review information
+    public bool HasReview { get; set; }
+    public int? ReviewRating { get; set; }
+    public string? ReviewComment { get; set; }
+    public DateTime? ReviewDate { get; set; }
 }
+
+
+public class CustomerServiceSummary
+{
+   
+    public int BookingServiceID { get; set; }
+    public int ServiceID { get; set; }
+
+    public string ServiceName { get; set; } = "";
+    public string? ImagePath { get; set; }
+
+    public decimal Price { get; set; }
+
+    public string Status { get; set; } = "Unassigned";
+    public string? Technician { get; set; }
+
+    // Review information
+    public bool HasReview { get; set; }
+    public int? ReviewRating { get; set; }
+    public string? ReviewComment { get; set; }
+    public DateTime? ReviewDate { get; set; }
+    public int? PaymentID { get; set; }
+    public decimal? PaidAmount { get; set; }
+    public string? PaymentMethod { get; set; }
+    public DateTime? PaymentDate { get; set; }
+
+}
+
+
 
 public class CustomerProfileViewModel
 {

@@ -89,7 +89,9 @@ namespace HomeServiceBooking.Controllers
                 return View(model);
             }
 
-            if (user.Role != "Admin" && user.Role != "Manager")
+            if (user.Role != "Admin" &&
+                user.Role != "Manager" &&
+                user.Role != "Provider")
             {
                 ModelState.AddModelError(
                     "", "You are not authorized to access this dashboard.");
@@ -118,10 +120,20 @@ namespace HomeServiceBooking.Controllers
                     IsPersistent = model.RememberMe
                 });
 
-            if (user.Role == "Manager")
+            if (user.Role == "Admin")
+            {
+                return RedirectToAction("Index", "Dashboard");
+            }
+            else if (user.Role == "Manager")
+            {
                 return RedirectToAction("Index", "Manager");
+            }
+            else if (user.Role == "Provider")
+            {
+                return RedirectToAction("Index", "ProviderDashboard");
+            }
 
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToAction("Index", "Home");
         }
 
         // POST: Account/Logout

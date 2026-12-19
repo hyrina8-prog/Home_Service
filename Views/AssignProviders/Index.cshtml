@@ -6,8 +6,9 @@
 
     var bookingServices = Model?.ToList() ?? new List<BookingService>();
 
-    var providers = ViewBag.Providers as IEnumerable<Provider>
-                    ?? new List<Provider>();
+    var eligibleProvidersByCategory = ViewBag.EligibleProvidersByCategory
+        as Dictionary<int, List<Provider>>
+        ?? new Dictionary<int, List<Provider>>();
 
     var assignedCount = bookingServices.Count(bs =>
         bs.BookingAssignments != null &&
@@ -15,7 +16,7 @@
 
     var pendingCount = bookingServices.Count - assignedCount;
 
-    var availableProviderCount = providers.Count();
+    var availableProviderCount = (int?)ViewBag.AvailableProviderCount ?? 0;
 
     var currentPath = "/AssignProviders/Index";
 }
@@ -60,7 +61,7 @@
             color: #192440;
         }
 
-       
+
 
         /* MAIN CONTENT */
 
@@ -422,15 +423,32 @@
             min-width: 170px;
         }
 
-        .provider-select {
-            width: 100%;
-            padding: 9px 10px;
+        .provider-options {
+            max-height: 150px;
+            overflow-y: auto;
             border: 1px solid #e0e4ec;
             border-radius: 8px;
+            padding: 8px 10px;
             background: #fff;
-            font-size: 12px;
+        }
+
+        .provider-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 11px;
             color: var(--text);
-            outline: none;
+        }
+
+            .provider-option input {
+                accent-color: #405fa5;
+            }
+
+        .provider-empty {
+            color: #a58a3e;
+            font-size: 11px;
+            line-height: 1.5;
         }
 
         .assign-button {
@@ -526,73 +544,64 @@
         /* RESPONSIVE */
 
         @@media (max-width: 1200px) {
-            .summary-grid
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
 
-        {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .content {
-            padding: 24px;
-        }
-
+            .content {
+                padding: 24px;
+            }
         }
 
         @@media (max-width: 850px) {
-            .sidebar
+            .sidebar {
+                width: 220px;
+            }
 
-        {
-            width: 220px;
-        }
+            .main {
+                margin-left: 220px;
+            }
 
-        .main {
-            margin-left: 220px;
-        }
-
-        .summary-grid {
-            grid-template-columns: 1fr 1fr;
-        }
-
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
         }
 
         @@media (max-width: 600px) {
-            .sidebar
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
 
-        {
-            position: relative;
-            width: 100%;
-            height: auto;
-        }
+            .main {
+                margin-left: 0;
+            }
 
-        .main {
-            margin-left: 0;
-        }
+            .topbar {
+                padding: 0 18px;
+            }
 
-        .topbar {
-            padding: 0 18px;
-        }
+            .content {
+                padding: 18px;
+            }
 
-        .content {
-            padding: 18px;
-        }
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
 
-        .summary-grid {
-            grid-template-columns: 1fr;
-        }
+            .page-heading h1 {
+                font-size: 22px;
+            }
 
-        .page-heading h1 {
-            font-size: 22px;
-        }
+            .panel-header {
+                padding: 17px;
+            }
 
-        .panel-header {
-            padding: 17px;
-        }
-
-        .tabs {
-            gap: 15px;
-            padding: 0 17px;
-        }
-
+            .tabs {
+                gap: 15px;
+                padding: 0 17px;
+            }
         }
     </style>
     <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
@@ -615,8 +624,8 @@
                 <div>
                     <h1>Assign Providers</h1>
                     <p>
-                        Review booking services and assign an available provider
-                        to each service.
+                        Review booking services and assign available team members
+                        based on each service category.
                     </p>
                 </div>
 
@@ -719,7 +728,7 @@
                 <div class="panel-header">
                     <div>
                         <h2>Booking Assignments</h2>
-                        <p>Select a provider for each booking service.</p>
+                        <p>Select one or more providers with the matching category skill.</p>
                     </div>
 
                     <div class="record-count">
@@ -776,10 +785,16 @@
 
                                 @foreach (var item in bookingServices)
                                 {
-                                    var assignment = item.BookingAssignments?
-                                    .FirstOrDefault();
+                                    var assignments = item.BookingAssignments?.ToList()
+                                    ?? new List<BookingAssignment>();
 
-                                    var isAssigned = assignment != null;
+                                    var isAssigned = assignments.Any();
+                                    var categoryId = item.Service?.CategoryID ?? -1;
+                                    var categoryName = item.Service?.Category?.CategoryName ?? "Uncategorized";
+                                    var eligibleProviders = eligibleProvidersByCategory.TryGetValue(categoryId, out var categoryList)
+                                    ? categoryList
+                                    : new List<Provider>();
+                                    var assignedProviderIds = assignments.Select(a => a.ProviderID).ToHashSet();
 
                                     var bookingID = item.Booking?.BookingID ?? 0;
                                     var customerID = item.Booking?.CustomerID ?? 0;
@@ -843,14 +858,18 @@
                                             @if (isAssigned)
                                             {
                                                 <div class="service-name">
-                                                    Provider #@assignment!.ProviderID
+                                                    @assignments.Count team member(s)
                                                 </div>
+                                                @foreach (var assigned in assignments)
+                                                {
+                                                    <div class="small-text">
+                                                        @(assigned.Provider?.User?.FullName ?? $"Provider #{assigned.ProviderID}")
+                                                    </div>
+                                                }
                                             }
                                             else
                                             {
-                                                <div class="small-text">
-                                                    Not assigned yet
-                                                </div>
+                                                <div class="small-text">Not assigned yet</div>
                                             }
                                         </td>
 
@@ -883,31 +902,39 @@
                                                        name="bookingServiceID"
                                                        value="@item.BookingServiceID" />
 
-                                                <select name="providerID"
-                                                        class="provider-select"
-                                                        required>
+                                                <div class="small-text">Category: @categoryName</div>
 
-                                                    <option value="">
-                                                        Select provider
-                                                    </option>
+                                                @if (eligibleProviders.Any())
+                                                {
+                                                    <div class="provider-options">
+                                                        @foreach (var provider in eligibleProviders.Where(p => !assignedProviderIds.Contains(p.ProviderID)))
+                                                        {
+                                                            <label class="provider-option">
+                                                                <input type="checkbox"
+                                                                       name="providerIDs"
+                                                                       value="@provider.ProviderID" />
+                                                                <span>@(provider.User?.FullName ?? $"Provider #{provider.ProviderID}")</span>
+                                                            </label>
+                                                        }
 
-                                                    @foreach (var provider in providers)
-                                                    {
-                                                        <option value="@provider.ProviderID"
-                                                                selected="@(assignment?.ProviderID == provider.ProviderID)">
-                                                            Provider #@provider.ProviderID
-                                                        </option>
-                                                    }
-
-                                                </select>
+                                                        @if (!eligibleProviders.Any(p => !assignedProviderIds.Contains(p.ProviderID)))
+                                                        {
+                                                            <div class="small-text">All eligible providers are already assigned.</div>
+                                                        }
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="provider-empty">
+                                                        No available provider has this category skill.
+                                                    </div>
+                                                }
 
                                                 <button type="submit"
                                                         class="assign-button"
-                                                        disabled="@(!providers.Any())">
-
-                                                    <i class="fa-solid fa-user-check"></i>
-
-                                                    @(isAssigned ? "Reassign Provider" : "Assign Provider")
+                                                        disabled="@(!eligibleProviders.Any())">
+                                                    <i class="fa-solid fa-user-group"></i>
+                                                    Add Selected Members
                                                 </button>
 
                                             </form>

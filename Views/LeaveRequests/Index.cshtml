@@ -304,6 +304,64 @@
             margin-top: 8px;
         }
 
+
+        .manager-review {
+            min-width: 220px;
+            max-width: 260px;
+        }
+
+        .manager-note {
+            width: 100%;
+            min-height: 65px;
+            padding: 10px 12px;
+            border: 1px solid #d9deea;
+            border-radius: 8px;
+            font-size: 12px;
+            resize: vertical;
+            outline: none;
+            margin-bottom: 9px;
+        }
+
+            .manager-note:focus {
+                border-color: #c49a3e;
+            }
+
+        .review-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+            .review-actions button {
+                flex: 1;
+                padding: 9px 10px;
+                border: none;
+                border-radius: 7px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            .review-actions .approve-btn {
+                background: #e4f7ed;
+                color: #23965a;
+            }
+
+            .review-actions .reject-btn {
+                background: #fdeaea;
+                color: #d64b4b;
+            }
+
+            .review-actions .approve-btn:hover {
+                background: #23965a;
+                color: white;
+            }
+
+            .review-actions .reject-btn:hover {
+                background: #d64b4b;
+                color: white;
+            }
+
+
         .action-btn {
             display: inline-flex;
             align-items: center;
@@ -560,58 +618,47 @@
                                         </td>
 
                                         <td>
+
                                             @if (request.Status == "Pending")
                                             {
-                                                <form method="post"
-                                                      asp-controller="LeaveRequests"
-                                                      asp-action="Approve"
-                                                      asp-route-id="@request.LeaveRequestID">
+                                                <form method="post" class="manager-review">
 
                                                     @Html.AntiForgeryToken()
 
                                                     <textarea name="managerNote"
-                                                              class="note-input"
-                                                              placeholder="Manager note (optional)"></textarea>
+                                                              class="manager-note"
+                                                              placeholder="Write manager note (optional)..."></textarea>
 
-                                                    <div class="action-buttons">
+                                                    <div class="review-actions">
+
                                                         <button type="submit"
-                                                                class="action-btn approve-btn"
+                                                                class="approve-btn"
+                                                                formaction="@Url.Action("Approve", "LeaveRequests", new { id = request.LeaveRequestID })"
                                                                 onclick="return confirm('Approve this leave request?')">
                                                             <i class="fa-solid fa-check"></i>
                                                             Approve
                                                         </button>
-                                                    </div>
-                                                </form>
 
-                                                <form method="post"
-                                                      asp-controller="LeaveRequests"
-                                                      asp-action="Reject"
-                                                      asp-route-id="@request.LeaveRequestID">
-
-                                                    @Html.AntiForgeryToken()
-
-                                                    <textarea name="managerNote"
-                                                              class="note-input"
-                                                              placeholder="Reason for rejection (optional)"></textarea>
-
-                                                    <div class="action-buttons">
                                                         <button type="submit"
-                                                                class="action-btn reject-btn"
+                                                                class="reject-btn"
+                                                                formaction="@Url.Action("Reject", "LeaveRequests", new { id = request.LeaveRequestID })"
                                                                 onclick="return confirm('Reject this leave request?')">
                                                             <i class="fa-solid fa-xmark"></i>
                                                             Reject
                                                         </button>
+
                                                     </div>
                                                 </form>
                                             }
                                             else
                                             {
-                                                <span>
+                                                <div class="manager-review-result">
                                                     @(string.IsNullOrWhiteSpace(request.ManagerNote)
                                                         ? "No manager note"
                                                         : request.ManagerNote)
-                                                </span>
+                                                </div>
                                             }
+
                                         </td>
                                     </tr>
                                 }

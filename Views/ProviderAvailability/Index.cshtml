@@ -7,20 +7,7 @@
     var availabilities = Model?.ToList()
     ?? new List<HomeServiceBooking.Models.ProviderAvailabilityViewModel>();
 
-    string GetDayName(byte day)
-    {
-        return day switch
-        {
-            1 => "Monday",
-            2 => "Tuesday",
-            3 => "Wednesday",
-            4 => "Thursday",
-            5 => "Friday",
-            6 => "Saturday",
-            7 => "Sunday",
-            _ => "Unknown"
-        };
-    }
+   
 }
 
 <!DOCTYPE html>
@@ -459,6 +446,41 @@
             font-weight: 600;
         }
 
+        /* WORKING DAYS */
+        .day-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-width: 180px;
+        }
+
+        .day-chip {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .working-day {
+            background: #e4f7ed;
+            color: #23965a;
+        }
+
+        .leave-day {
+            background: #fdeaea;
+            color: #d64b4b;
+        }
+
+        .leave-heading {
+            width: 100%;
+            margin-top: 7px;
+            color: #d64b4b;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
         /* Edit Availability Modal */
         .edit-modal {
             display: none;
@@ -657,10 +679,7 @@
                     <p>View and manage provider working schedules.</p>
                 </div>
 
-                <a href="/ProviderAvailability/Create" class="add-btn">
-                    <i class="fa-solid fa-plus"></i>
-                    Add Schedule
-                </a>
+              
 
             </div>
 
@@ -734,7 +753,7 @@
                                     <th>PROVIDER</th>
                                     <th>CATEGORY</th>
                                     <th>DAY</th>
-                                    <th>AVAILABLE TODAY</th>
+                                    <th>WORKING HOURS</th>
                                     <th>STATUS</th>
                                     <th>ASSIGNED JOBS</th>
                                     <th>ACTIONS</th>
@@ -755,7 +774,58 @@
                                                 : item.CategoryNames)
                                         </td>
 
-                                        <td>@GetDayName(item.DayOfWeek)</td>
+                                        <td>
+                                            <div class="day-list">
+                                                @{
+                                                    var workingDays = (item.WorkingDays ?? "")
+                                                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                                                    .Select(d => d.Trim())
+                                                    .ToList();
+
+                                                    var dayNames = new[]
+                                                    {
+                                        "Monday", "Tuesday", "Wednesday",
+                                        "Thursday", "Friday"
+                                        };
+                                                }
+
+                                                @foreach (var day in dayNames)
+                                                {
+                                                    if (workingDays.Contains(day))
+                                                    {
+                                                        <span class="day-chip working-day">
+                                                            <i class="fa-solid fa-check"></i>
+                                                            @day
+                                                        </span>
+                                                    }
+                                                }
+
+                                                @{
+                                                    var leaveDates = item.ApprovedLeaveDates
+                                                    .Where(d => workingDays.Contains(d.DayOfWeek == DayOfWeek.Sunday
+                                                    ? "Sunday"
+                                                    : d.DayOfWeek.ToString()))
+                                                    .OrderBy(d => d)
+                                                    .ToList();
+                                                }
+
+                                                @if (leaveDates.Any())
+                                                {
+                                                    <div class="leave-heading">
+                                                        <i class="fa-solid fa-calendar-xmark"></i>
+                                                        APPROVED LEAVE
+                                                    </div>
+
+                                                    @foreach (var date in leaveDates)
+                                                    {
+                                                        <span class="day-chip leave-day">
+                                                            <i class="fa-solid fa-xmark"></i>
+                                                            @date.ToString("ddd, dd MMM yyyy")
+                                                        </span>
+                                                    }
+                                                }
+                                            </div>
+                                        </td>
 
                                         <td>
                                             @DateTime.Today.Add(item.StartTime).ToString("hh:mm tt")
@@ -764,7 +834,13 @@
                                         </td>
 
                                         <td>
-                                            @if (item.IsAvailable)
+                                            @if (item.AvailabilityStatus == "On Leave")
+                                            {
+                                                <span class="status-badge unavailable">
+                                                    On Leave
+                                                </span>
+                                            }
+                                            else if (item.AvailabilityStatus == "Available")
                                             {
                                                 <span class="status-badge available">
                                                     Available
@@ -787,16 +863,9 @@
                                         <td>
                                             <button type="button"
                                                     class="action-btn edit-btn"
-                                                    onclick="openEditModal(@item.AvailabilityID)">
+                                                    onclick="openEditModal(@item.ProviderID)">
                                                 <i class="fa-solid fa-pen"></i>
                                                 Edit
-                                            </button>
-
-                                            <button type="button"
-                                                    class="delete-btn"
-                                                    onclick="confirmDelete(@item.AvailabilityID)">
-                                                <i class="fa-solid fa-trash"></i>
-                                                Delete
                                             </button>
                                         </td>
                                     </tr>
@@ -917,7 +986,7 @@
             const modalBody = document.getElementById("editModalBody");
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, "text/html");
-            const form = doc.querySelector("form");
+            const form = doc.querySelector("#editScheduleForm");
 
             if (!form) {
                 modalBody.innerHTML = "<p>Could not find the edit form.</p>";

@@ -19,50 +19,98 @@ namespace HomeServiceBooking.Controllers
         }
 
         // READ
+
         public async Task<IActionResult> Index()
         {
             var result = new List<ProviderAvailabilityViewModel>();
+            var leaveDatesByProvider = new Dictionary<int, List<DateTime>>();
 
             using var connection = _factory.CreateConnection();
             await connection.OpenAsync();
 
             string sql = @"
-                SELECT
-                    a.AvailabilityID,
-                    a.ProviderID,
-                    a.DayOfWeek,
-                    a.StartTime,
-                    a.EndTime,
-                    a.IsAvailable,
-                    u.FullName AS ProviderName,
+        SELECT
+            0 AS AvailabilityID,
+            p.ProviderID,
+            u.FullName AS ProviderName,
 
-                    (
-                        SELECT STRING_AGG(c.CategoryName, ', ')
-                        FROM ProviderSkills ps
-                        INNER JOIN Category c
-                            ON ps.CategoryID = c.CategoryID
-                        WHERE ps.ProviderID = a.ProviderID
-                    ) AS CategoryNames,
+            ISNULL(
+                (
+                    SELECT STRING_AGG(c.CategoryName, ', ')
+                    FROM ProviderSkills ps
+                    INNER JOIN Category c
+                        ON ps.CategoryID = c.CategoryID
+                    WHERE ps.ProviderID = p.ProviderID
+                ), ''
+            ) AS CategoryNames,
 
-                    (
-                        SELECT COUNT(*)
-                        FROM BookingAssignment ba
-                        INNER JOIN BookingService bs
-                            ON ba.BookingServiceID = bs.BookingServiceID
-                        INNER JOIN Booking b
-                            ON bs.BookingID = b.BookingID
-                        WHERE ba.ProviderID = a.ProviderID
-                          AND b.ScheduledDate >= @Today
-                          AND b.ScheduledDate < @Tomorrow
-                    ) AS AssignedJobs
+            ISNULL(schedule.WorkingDays, 'No Working Days') AS WorkingDays,
 
-                FROM ProviderAvailability a
-                INNER JOIN Provider p
-                    ON a.ProviderID = p.ProviderID
-                INNER JOIN [Users] u
-                    ON p.UserID = u.UserID
+            ISNULL(schedule.StartTime, CAST('07:00' AS TIME)) AS StartTime,
+            ISNULL(schedule.EndTime, CAST('17:00' AS TIME)) AS EndTime,
 
-                ORDER BY u.FullName, a.DayOfWeek, a.StartTime";
+            CAST(ISNULL(schedule.IsAvailable, 1) AS BIT) AS IsAvailable,
+
+            CASE
+                WHEN EXISTS
+                (
+                    SELECT 1
+                    FROM ProviderLeaveRequest lr
+                    WHERE lr.ProviderID = p.ProviderID
+                      AND lr.Status = 'Approved'
+                      AND CAST(GETDATE() AS date)
+                          BETWEEN CAST(lr.StartDate AS date)
+                          AND CAST(lr.EndDate AS date)
+                )
+                THEN 'On Leave'
+
+                WHEN ISNULL(schedule.IsAvailable, 1) = 1
+                THEN 'Available'
+
+                ELSE 'Unavailable'
+            END AS AvailabilityStatus,
+
+            (
+                SELECT COUNT(*)
+                FROM BookingAssignment ba
+                INNER JOIN BookingService bs
+                    ON ba.BookingServiceID = bs.BookingServiceID
+                INNER JOIN Booking b
+                    ON bs.BookingID = b.BookingID
+                WHERE ba.ProviderID = p.ProviderID
+                  AND b.ScheduledDate >= @Today
+                  AND b.ScheduledDate < @Tomorrow
+            ) AS AssignedJobs
+
+        FROM Provider p
+        INNER JOIN [Users] u
+            ON p.UserID = u.UserID
+            AND u.IsActive = 1
+
+        OUTER APPLY
+        (
+            SELECT
+                MIN(StartTime) AS StartTime,
+                MAX(EndTime) AS EndTime,
+                MIN(CAST(IsAvailable AS INT)) AS IsAvailable,
+
+                STRING_AGG(
+                    CASE DayOfWeek
+                        WHEN 1 THEN 'Monday'
+                        WHEN 2 THEN 'Tuesday'
+                        WHEN 3 THEN 'Wednesday'
+                        WHEN 4 THEN 'Thursday'
+                        WHEN 5 THEN 'Friday'
+                    END,
+                    ', '
+                ) WITHIN GROUP (ORDER BY DayOfWeek) AS WorkingDays
+
+            FROM ProviderAvailability
+            WHERE ProviderID = p.ProviderID
+              AND DayOfWeek BETWEEN 1 AND 5
+        ) schedule
+
+        ORDER BY u.FullName";
 
             using (var command = new SqlCommand(sql, connection))
             {
@@ -81,20 +129,14 @@ namespace HomeServiceBooking.Controllers
                         ProviderID = reader.GetInt32(
                             reader.GetOrdinal("ProviderID")),
 
-                        ProviderName = reader.IsDBNull(
-                            reader.GetOrdinal("ProviderName"))
-                            ? "Unknown Provider"
-                            : reader.GetString(
-                                reader.GetOrdinal("ProviderName")),
+                        ProviderName = reader.GetString(
+                            reader.GetOrdinal("ProviderName")),
 
-                        CategoryNames = reader.IsDBNull(
-                            reader.GetOrdinal("CategoryNames"))
-                            ? string.Empty
-                            : reader.GetString(
-                                reader.GetOrdinal("CategoryNames")),
+                        CategoryNames = reader.GetString(
+                            reader.GetOrdinal("CategoryNames")),
 
-                        DayOfWeek = reader.GetByte(
-                            reader.GetOrdinal("DayOfWeek")),
+                        WorkingDays = reader.GetString(
+                            reader.GetOrdinal("WorkingDays")),
 
                         StartTime = reader.GetTimeSpan(
                             reader.GetOrdinal("StartTime")),
@@ -105,14 +147,68 @@ namespace HomeServiceBooking.Controllers
                         IsAvailable = reader.GetBoolean(
                             reader.GetOrdinal("IsAvailable")),
 
+                        AvailabilityStatus = reader.GetString(
+                            reader.GetOrdinal("AvailabilityStatus")),
+
                         AssignedJobs = reader.GetInt32(
                             reader.GetOrdinal("AssignedJobs"))
                     });
                 }
             }
 
+            // LOAD ALL APPROVED LEAVE DATES
+            string leaveSql = @"
+                SELECT
+                    ProviderID,
+                    CAST(StartDate AS date) AS StartDate,
+                    CAST(EndDate AS date) AS EndDate
+                FROM ProviderLeaveRequest
+                WHERE Status = 'Approved'
+                ORDER BY StartDate";
+
+            using (var leaveCommand = new SqlCommand(leaveSql, connection))
+            using (var leaveReader = await leaveCommand.ExecuteReaderAsync())
+            {
+                while (await leaveReader.ReadAsync())
+                {
+                    int providerId = leaveReader.GetInt32(
+                        leaveReader.GetOrdinal("ProviderID"));
+
+                    DateTime startDate = leaveReader.GetDateTime(
+                        leaveReader.GetOrdinal("StartDate"));
+
+                    DateTime endDate = leaveReader.GetDateTime(
+                        leaveReader.GetOrdinal("EndDate"));
+
+                    if (!leaveDatesByProvider.ContainsKey(providerId))
+                    {
+                        leaveDatesByProvider[providerId] = new List<DateTime>();
+                    }
+
+                    for (DateTime date = startDate;
+                         date <= endDate;
+                         date = date.AddDays(1))
+                    {
+                        leaveDatesByProvider[providerId].Add(date);
+                    }
+                }
+            }
+
+            // ASSIGN LEAVE DATES TO EACH PROVIDER
+            foreach (var provider in result)
+            {
+                if (leaveDatesByProvider.TryGetValue(
+                    provider.ProviderID, out var dates))
+                {
+                    provider.ApprovedLeaveDates = dates;
+                }
+            }
+
             return View(result);
+
+           
         }
+
 
         // CREATE - GET
         public async Task<IActionResult> Create()
@@ -130,6 +226,22 @@ namespace HomeServiceBooking.Controllers
             using var connection = _factory.CreateConnection();
             await connection.OpenAsync();
 
+            if (availability.SelectedDays == null ||
+               !availability.SelectedDays.Any())
+            {
+                ModelState.AddModelError(
+                    "SelectedDays",
+                    "Please select at least one working day.");
+            }
+
+            if (availability.SelectedDays != null &&
+                availability.SelectedDays.Any(d => d < 1 || d > 5))
+            {
+                ModelState.AddModelError(
+                    "SelectedDays",
+                    "Invalid working day selected.");
+            }
+
             if (!await ProviderExistsAsync(connection, availability.ProviderID))
             {
                 ModelState.AddModelError(
@@ -137,7 +249,12 @@ namespace HomeServiceBooking.Controllers
                     "Please select a valid provider.");
             }
 
-            ValidateAvailability(availability);
+            if (availability.EndTime <= availability.StartTime)
+            {
+                ModelState.AddModelError(
+                    "EndTime",
+                    "End time must be later than start time.");
+            }
 
             if (ModelState.IsValid)
             {
@@ -159,10 +276,27 @@ namespace HomeServiceBooking.Controllers
                         @IsAvailable
                     )";
 
-                using var command = new SqlCommand(sql, connection);
-                AddAvailabilityParameters(command, availability);
+                foreach (var day in availability.SelectedDays.Distinct())
+                {
+                    using var command = new SqlCommand(sql, connection);
 
-                await command.ExecuteNonQueryAsync();
+                    command.Parameters.AddWithValue(
+                        "@ProviderID", availability.ProviderID);
+
+                    command.Parameters.AddWithValue(
+                        "@DayOfWeek", day);
+
+                    command.Parameters.AddWithValue(
+                        "@StartTime", availability.StartTime);
+
+                    command.Parameters.AddWithValue(
+                        "@EndTime", availability.EndTime);
+
+                    command.Parameters.AddWithValue(
+                        "@IsAvailable", availability.IsAvailable);
+
+                    await command.ExecuteNonQueryAsync();
+                }
 
                 TempData["Success"] =
                     "Provider schedule added successfully.";
@@ -174,79 +308,7 @@ namespace HomeServiceBooking.Controllers
             return View(availability);
         }
 
-        // EDIT - GET
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null)
-                return NotFound();
-
-            var availability = await GetAvailabilityAsync(id.Value);
-
-            if (availability == null)
-                return NotFound();
-
-            await LoadProvidersAsync(availability.ProviderID);
-
-            return View(availability);
-        }
-
-        // EDIT - POST
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            ProviderAvailability availability)
-        {
-            if (id != availability.AvailabilityID)
-                return NotFound();
-
-            using var connection = _factory.CreateConnection();
-            await connection.OpenAsync();
-
-            var existing = await GetAvailabilityAsync(id, connection);
-
-            if (existing == null)
-                return NotFound();
-
-            if (!await ProviderExistsAsync(connection, availability.ProviderID))
-            {
-                ModelState.AddModelError(
-                    "ProviderID",
-                    "Please select a valid provider.");
-            }
-
-            ValidateAvailability(availability);
-
-            if (ModelState.IsValid)
-            {
-                string sql = @"
-                    UPDATE ProviderAvailability
-                    SET
-                        ProviderID = @ProviderID,
-                        DayOfWeek = @DayOfWeek,
-                        StartTime = @StartTime,
-                        EndTime = @EndTime,
-                        IsAvailable = @IsAvailable
-                    WHERE AvailabilityID = @AvailabilityID";
-
-                using var command = new SqlCommand(sql, connection);
-
-                AddAvailabilityParameters(command, availability);
-
-                command.Parameters.AddWithValue(
-                    "@AvailabilityID", id);
-
-                await command.ExecuteNonQueryAsync();
-
-                TempData["Success"] =
-                    "Provider schedule updated successfully.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            await LoadProvidersAsync(availability.ProviderID);
-            return View(availability);
-        }
+       
 
         // DELETE - GET
         public async Task<IActionResult> Delete(int? id)
@@ -383,78 +445,150 @@ namespace HomeServiceBooking.Controllers
             ViewBag.ProviderList = providers;
         }
 
-        // EDIT MODAL - GET
-        [HttpGet]
-        public async Task<IActionResult> EditModal(int id)
+        // EDIT - GET
+        public async Task<IActionResult> Edit(int? id)
         {
-            var availability = await GetAvailabilityAsync(id);
-
-            if (availability == null)
-                return NotFound();
-
-            await LoadProvidersAsync(availability.ProviderID);
-
-            return PartialView("_EditModal", availability);
-        }
-
-        // EDIT MODAL - POST
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditModal(
-            int id,
-            ProviderAvailability availability)
-        {
-            if (id != availability.AvailabilityID)
+            if (id == null)
                 return NotFound();
 
             using var connection = _factory.CreateConnection();
             await connection.OpenAsync();
 
-            var existing = await GetAvailabilityAsync(id, connection);
+            string sql = @"
+        SELECT
+            p.ProviderID,
+            u.FullName,
+            ISNULL(MIN(a.StartTime), CAST('07:00' AS TIME)) AS StartTime,
+            ISNULL(MAX(a.EndTime), CAST('17:00' AS TIME)) AS EndTime,
+            ISNULL(MIN(CAST(a.IsAvailable AS INT)), 1) AS IsAvailable
+        FROM Provider p
+        INNER JOIN [Users] u ON p.UserID = u.UserID
+        LEFT JOIN ProviderAvailability a
+            ON p.ProviderID = a.ProviderID
+            AND a.DayOfWeek BETWEEN 1 AND 5
+        WHERE p.ProviderID = @ProviderID
+        GROUP BY p.ProviderID, u.FullName";
 
-            if (existing == null)
+            using var command = new SqlCommand(sql, connection);
+            command.Parameters.AddWithValue("@ProviderID", id.Value);
+
+            using var reader = await command.ExecuteReaderAsync();
+
+            if (!await reader.ReadAsync())
                 return NotFound();
 
-            if (!await ProviderExistsAsync(connection, availability.ProviderID))
+            var availability = new ProviderAvailability
+            {
+                ProviderID = reader.GetInt32(reader.GetOrdinal("ProviderID")),
+                StartTime = reader.GetTimeSpan(reader.GetOrdinal("StartTime")),
+                EndTime = reader.GetTimeSpan(reader.GetOrdinal("EndTime")),
+                IsAvailable = Convert.ToBoolean(
+                    reader.GetInt32(reader.GetOrdinal("IsAvailable")))
+            };
+
+            availability.SelectedDays = new List<byte> { 1, 2, 3, 4, 5 };
+
+            ViewBag.ProviderName = reader.GetString(
+                reader.GetOrdinal("FullName"));
+
+            return View(availability);
+        }
+
+        // EDIT - POST
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            ProviderAvailability availability)
+        {
+            if (id != availability.ProviderID)
+                return NotFound();
+
+            using var connection = _factory.CreateConnection();
+            await connection.OpenAsync();
+
+            if (availability.SelectedDays == null ||
+                !availability.SelectedDays.Any())
             {
                 ModelState.AddModelError(
-                    "ProviderID",
-                    "Please select a valid provider.");
+                    "SelectedDays",
+                    "Please select at least one working day.");
             }
 
-            ValidateAvailability(availability);
+            if (availability.SelectedDays != null &&
+                availability.SelectedDays.Any(d => d < 1 || d > 5))
+            {
+                ModelState.AddModelError(
+                    "SelectedDays",
+                    "Invalid working day selected.");
+            }
+
+            if (availability.EndTime <= availability.StartTime)
+            {
+                ModelState.AddModelError(
+                    "EndTime",
+                    "End time must be later than start time.");
+            }
+
+            if (!await ProviderExistsAsync(connection, id))
+                return NotFound();
 
             if (!ModelState.IsValid)
             {
-                await LoadProvidersAsync(availability.ProviderID);
-
-                return PartialView("_EditModal", availability);
+                return View(availability);
             }
 
-            string sql = @"
-                UPDATE ProviderAvailability
-                SET
-                    ProviderID = @ProviderID,
-                    DayOfWeek = @DayOfWeek,
-                    StartTime = @StartTime,
-                    EndTime = @EndTime,
-                    IsAvailable = @IsAvailable
-                WHERE AvailabilityID = @AvailabilityID";
+            using var transaction = connection.BeginTransaction();
 
-            using var command = new SqlCommand(sql, connection);
-
-            AddAvailabilityParameters(command, availability);
-
-            command.Parameters.AddWithValue(
-                "@AvailabilityID", id);
-
-            await command.ExecuteNonQueryAsync();
-
-            return Json(new
+            try
             {
-                success = true,
-                message = "Provider schedule updated successfully."
-            });
+                // Remove old Monday-Friday schedules
+                string deleteSql = @"
+            DELETE FROM ProviderAvailability
+            WHERE ProviderID = @ProviderID
+              AND DayOfWeek BETWEEN 1 AND 5";
+
+                using (var deleteCommand = new SqlCommand(
+                    deleteSql, connection, transaction))
+                {
+                    deleteCommand.Parameters.AddWithValue("@ProviderID", id);
+                    await deleteCommand.ExecuteNonQueryAsync();
+                }
+
+                // Insert selected working days
+                string insertSql = @"
+            INSERT INTO ProviderAvailability
+            (ProviderID, DayOfWeek, StartTime, EndTime, IsAvailable)
+            VALUES
+            (@ProviderID, @DayOfWeek, @StartTime, @EndTime, @IsAvailable)";
+
+                foreach (var day in availability.SelectedDays.Distinct())
+                {
+                    using var insertCommand = new SqlCommand(
+                        insertSql, connection, transaction);
+
+                    insertCommand.Parameters.AddWithValue("@ProviderID", id);
+                    insertCommand.Parameters.AddWithValue("@DayOfWeek", day);
+                    insertCommand.Parameters.AddWithValue("@StartTime", availability.StartTime);
+                    insertCommand.Parameters.AddWithValue("@EndTime", availability.EndTime);
+                    insertCommand.Parameters.AddWithValue("@IsAvailable", availability.IsAvailable);
+
+                    await insertCommand.ExecuteNonQueryAsync();
+                }
+
+                transaction.Commit();
+
+                TempData["Success"] =
+                    "Provider working schedule updated successfully.";
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch
+            {
+                transaction.Rollback();
+                ModelState.AddModelError("", "Unable to update schedule.");
+                return View(availability);
+            }
         }
 
         // VALIDATION

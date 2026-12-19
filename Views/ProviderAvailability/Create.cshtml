@@ -129,6 +129,27 @@
             color: #192440;
         }
 
+        .days-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+            .days-container label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 12px;
+                border: 1px solid #dce0e8;
+                border-radius: 8px;
+                cursor: pointer;
+            }
+
+            .days-container input {
+                width: 17px;
+                height: 17px;
+            }
+
         @@media (max-width: 600px) {
             .container
 
@@ -176,21 +197,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label asp-for="DayOfWeek">Working Day</label>
+                    <label>Working Days</label>
 
-                    <select asp-for="DayOfWeek">
-                        <option value="">-- Select Day --</option>
-                        <option value="1">Monday</option>
-                        <option value="2">Tuesday</option>
-                        <option value="3">Wednesday</option>
-                        <option value="4">Thursday</option>
-                        <option value="5">Friday</option>
-                        <option value="6">Saturday</option>
-                        <option value="7">Sunday</option>
-                    </select>
-
-                    <span asp-validation-for="DayOfWeek"
-                          class="field-error"></span>
+                    <div class="days-container">
+                        <label><input type="checkbox" name="SelectedDays" value="1"> Monday</label>
+                        <label><input type="checkbox" name="SelectedDays" value="2"> Tuesday</label>
+                        <label><input type="checkbox" name="SelectedDays" value="3"> Wednesday</label>
+                        <label><input type="checkbox" name="SelectedDays" value="4"> Thursday</label>
+                        <label><input type="checkbox" name="SelectedDays" value="5"> Friday</label>
+                    </div>
                 </div>
 
                 <div class="form-group">

@@ -1,6 +1,7 @@
 ﻿
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Collections.Generic;
 
 namespace HomeServiceBooking.Models
 {
@@ -12,6 +13,9 @@ namespace HomeServiceBooking.Models
 
         [Required]
         public int ProviderID { get; set; }
+
+        [NotMapped]
+        public List<byte> SelectedDays { get; set; } = new List<byte>();
 
         [Required]
         public byte DayOfWeek { get; set; }

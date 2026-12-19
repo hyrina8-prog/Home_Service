@@ -1,0 +1,849 @@
+﻿@model HomeServiceBooking.Models.ProviderJobDetailViewModel
+
+@{
+    ViewData["Title"] = "Job Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var statusSteps = new[]
+    {
+        "Assigned",
+        "Started",
+        "In Progress",
+        "Completed (Unpaid)",
+        "Completed"
+    };
+
+    int currentStep = Array.IndexOf(statusSteps, Model.Status);
+
+    string nextButtonText = Model.Status switch
+    {
+        "Assigned" => "Start Service",
+        "Started" => "Start Work",
+        "In Progress" => "Complete Service",
+        _ => ""
+    };
+
+    string statusMessage = Model.Status switch
+    {
+        "Assigned" => "This job is assigned to you. Please start the service at the scheduled time.",
+        "Started" => "You have started this service. Update the status when you begin working.",
+        "In Progress" => "You are currently working on this service. Update when the service is finished.",
+        "Completed (Unpaid)" => "Service finished. Waiting for customer payment.",
+        "Completed" => "Payment completed successfully. This job is finished.",
+        _ => "Current job status."
+    };
+}
+
+<div class="job-details-page">
+
+    <!-- PAGE HEADER -->
+    <div class="details-heading">
+        <div>
+            <h2>Job Details</h2>
+            <p>View your assigned service information and manage job progress.</p>
+        </div>
+
+        <a asp-controller="ProviderBookings"
+           asp-action="Index"
+           class="back-button">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to My Jobs
+        </a>
+    </div>
+
+    <div class="details-layout">
+
+        <!-- ================= LEFT COLUMN ================= -->
+        <div class="details-left">
+
+            <!-- SERVICE INFORMATION -->
+            <div class="detail-card">
+
+                <div class="card-heading">
+                    <i class="fa-solid fa-briefcase"></i>
+                    <h4>Service Information</h4>
+                </div>
+
+                <div class="service-information">
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                    {
+                        <img src="@Url.Content(Model.ImagePath)"
+                             alt="@Model.ServiceName"
+                             class="service-photo" />
+                    }
+                    else
+                    {
+                        <div class="service-photo-placeholder">
+                            <i class="fa-regular fa-image"></i>
+                        </div>
+                    }
+
+                    <div class="service-text">
+                        <span class="booking-number">
+                            #BK-@Model.BookingID
+                        </span>
+
+                        <h3>@Model.ServiceName</h3>
+
+                        <p>@Model.Description</p>
+
+                        <div class="service-price">
+                            $@Model.Price.ToString("N2")
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- CUSTOMER INFORMATION -->
+            <div class="detail-card">
+
+                <div class="card-heading">
+                    <i class="fa-solid fa-user"></i>
+                    <h4>Customer Information</h4>
+                </div>
+
+                <div class="information-row">
+                    <span>Customer Name</span>
+                    <strong>@Model.CustomerName</strong>
+                </div>
+
+                <div class="information-row">
+                    <span>Booking ID</span>
+                    <strong>#BK-@Model.BookingID</strong>
+                </div>
+
+            </div>
+
+            <!-- BOOKING SCHEDULE -->
+            <div class="detail-card">
+
+                <div class="card-heading">
+                    <i class="fa-regular fa-calendar"></i>
+                    <h4>Booking Schedule</h4>
+                </div>
+
+                <div class="information-row">
+                    <span>Scheduled Date</span>
+                    <strong>@Model.ScheduledDate.ToString("dd MMM yyyy")</strong>
+                </div>
+
+                <div class="information-row">
+                    <span>Scheduled Time</span>
+                    <strong>
+                        @DateTime.Today.Add(Model.ScheduledTime).ToString("hh:mm tt")
+                    </strong>
+                </div>
+
+                <div class="information-row">
+                    <span>Service Address</span>
+                    <strong>@Model.Address</strong>
+                </div>
+
+            </div>
+
+            <!-- PAYMENT INFORMATION -->
+            <div class="detail-card">
+
+                <div class="card-heading">
+                    <i class="fa-solid fa-credit-card"></i>
+                    <h4>Payment Information</h4>
+                </div>
+
+                <div class="information-row">
+                    <span>Service Price</span>
+                    <strong>$@Model.Price.ToString("N2")</strong>
+                </div>
+
+                <div class="information-row">
+                    <span>Payment Status</span>
+                    <strong>
+                        @(Model.Status == "Completed" ? "Paid" :
+                            Model.Status == "Completed (Unpaid)" ? "Unpaid" :
+                            "Not available")
+                    </strong>
+                </div>
+
+                <p class="payment-note">
+                    Payment information will be updated after the customer completes payment.
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- ================= RIGHT COLUMN ================= -->
+        <div class="details-right">
+
+            <!-- SERVICE STATUS -->
+            <div class="detail-card status-card">
+
+                <div class="card-heading">
+                    <i class="fa-solid fa-list-check"></i>
+                    <h4>Service Status</h4>
+                </div>
+
+                <!-- CURRENT STATUS -->
+                <div class="status-current-label">
+                    <span>Current Status</span>
+
+                    <span class="status-badge">
+                        @Model.Status
+                    </span>
+                </div>
+
+                <!-- HORIZONTAL PROGRESS -->
+                <div class="status-progress">
+
+                    @for (int i = 0; i < statusSteps.Length; i++)
+                    {
+                        bool isDone = currentStep >= 0 && i < currentStep;
+                        bool isCurrent = i == currentStep;
+
+                        <div class="progress-step @(isDone ? "done" : "") @(isCurrent ? "current" : "")">
+
+                            <div class="progress-circle">
+                                @if (isDone)
+                                {
+                                    <i class="fa-solid fa-check"></i>
+                                }
+                                else
+                                {
+                                    <span>@(i + 1)</span>
+                                }
+                            </div>
+
+                            <strong>@statusSteps[i]</strong>
+
+                        </div>
+
+                        @if (i < statusSteps.Length - 1)
+                        {
+                            <div class="progress-line @(currentStep > i ? "active" : "")"></div>
+                        }
+                    }
+
+                </div>
+
+                <!-- STATUS MESSAGE -->
+                <div class="status-message">
+                    <i class="fa-solid fa-circle-info"></i>
+
+                    <div>
+                        <strong>@statusMessage</strong>
+
+                        <small>
+                            Only the assigned provider can update service progress.
+                        </small>
+                    </div>
+                </div>
+
+                <!-- PROVIDER UPDATE BUTTON -->
+                @if (Model.Status == "Assigned"
+                || Model.Status == "Started"
+                || Model.Status == "In Progress")
+                {
+                    <form asp-controller="ProviderBookings"
+                          asp-action="UpdateStatus"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="assignmentId"
+                               value="@Model.AssignmentID" />
+
+                        <button type="submit" class="start-service-button">
+                            <i class="fa-solid fa-play"></i>
+                            @nextButtonText
+                        </button>
+
+                    </form>
+                }
+                else if (Model.Status == "Completed (Unpaid)")
+                {
+                    <div class="waiting-payment">
+                        <i class="fa-solid fa-clock"></i>
+                        Waiting for Customer Payment
+                    </div>
+                }
+                else if (Model.Status == "Completed")
+                {
+                    <div class="completed-message">
+                        <i class="fa-solid fa-circle-check"></i>
+                        Service Completed Successfully
+                    </div>
+                }
+
+                <!-- FEEDBACK -->
+                @if (TempData["StatusMessage"] != null)
+                {
+                    <div class="status-feedback">
+                        @TempData["StatusMessage"]
+                    </div>
+                }
+
+                <p class="status-note">
+                    Final completion requires successful customer payment.
+                </p>
+
+            </div>
+
+
+            <!-- Assigned Team -->
+            <div class="detail-card team-card">
+                <div class="card-heading">
+                    <i class="fa-solid fa-users"></i>
+                    <h4>Assigned Team (@Model.TeamMembers.Count)</h4>
+                </div>
+
+                @if (Model.TeamMembers.Any())
+                {
+                    <div class="team-members">
+                        @foreach (var member in Model.TeamMembers)
+                        {
+                            var initials = string.Join("",
+                            member.FullName
+                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                            .Take(2)
+                            .Select(x => x.Substring(0, 1).ToUpper()));
+
+                            <div class="team-member">
+                                <div class="team-avatar">
+                                    @initials
+                                </div>
+
+                                <h5>@member.FullName</h5>
+
+                                @if (member.IsCurrentProvider)
+                                {
+                                    <span class="team-you">You</span>
+                                }
+                                else
+                                {
+                                    <span class="team-role">Provider</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="empty-note">No team members assigned yet.</p>
+                }
+            </div>
+
+
+            <!-- JOB NOTES -->
+            <div class="detail-card">
+
+                <div class="card-heading">
+                    <i class="fa-regular fa-note-sticky"></i>
+                    <h4>Job Notes</h4>
+                </div>
+
+                <p class="empty-note">
+                    No additional notes available.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+
+    /* ===== PAGE LAYOUT ===== */
+
+    .job-details-page {
+        padding: 25px;
+        background: #F5F6F8;
+        min-height: 100vh;
+        color: #172033;
+    }
+
+    .details-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        gap: 15px;
+    }
+
+        .details-heading h2 {
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .details-heading p {
+            color: #555E6E;
+            margin: 0;
+            font-size: 13px;
+        }
+
+    .back-button {
+        border: 1px solid #1D2A4A;
+        color: #1D2A4A;
+        padding: 9px 15px;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .back-button:hover {
+            background: #1D2A4A;
+            color: white;
+        }
+
+    .details-layout {
+        display: grid;
+        grid-template-columns: 1.7fr 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .details-left,
+    .details-right {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-width: 0;
+    }
+
+    /* ===== CARDS ===== */
+
+    .detail-card {
+        background: #FFFFFF;
+        border: 1px solid #D5D9E1;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 3px 8px rgba(20,30,50,.06);
+    }
+
+    .card-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 15px;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #DDE1E8;
+    }
+
+        .card-heading i {
+            color: #A77D22;
+            font-size: 17px;
+        }
+
+        .card-heading h4 {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+            color: #172033;
+        }
+
+    /* ===== SERVICE INFORMATION ===== */
+
+    .service-information {
+        display: flex;
+        gap: 18px;
+    }
+
+    .service-photo,
+    .service-photo-placeholder {
+        width: 125px;
+        height: 115px;
+        min-width: 125px;
+        border-radius: 9px;
+        object-fit: cover;
+        background: #F0F1F4;
+    }
+
+    .service-photo-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        color: #778196;
+    }
+
+    .service-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .booking-number {
+        color: #A77D22;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .service-text h3 {
+        font-size: 19px;
+        font-weight: 700;
+        margin: 5px 0;
+    }
+
+    .service-text p {
+        color: #555E6E;
+        font-size: 13px;
+    }
+
+    .service-price {
+        color: #A77D22;
+        font-weight: 700;
+        font-size: 17px;
+    }
+
+    /* ===== INFORMATION ROWS ===== */
+
+    .information-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 11px 0;
+        border-bottom: 1px solid #E4E7EC;
+        font-size: 13px;
+    }
+
+        .information-row:last-child {
+            border-bottom: none;
+        }
+
+        .information-row span {
+            color: #566174;
+        }
+
+        .information-row strong {
+            color: #172033;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+    .payment-note {
+        color: #566174;
+        background: #FFF5D5;
+        padding: 13px;
+        border-radius: 8px;
+        font-size: 11px;
+        line-height: 1.6;
+        margin: 12px 0 0;
+    }
+
+    /* ===== SERVICE STATUS ===== */
+
+    .status-card {
+        padding: 22px;
+    }
+
+    .status-current-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 25px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #303B4D;
+    }
+
+    .status-badge {
+        display: inline-block;
+        background: #FFF0D0;
+        color: #8A5B08;
+        padding: 6px 11px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    /* ===== HORIZONTAL PROGRESS ===== */
+
+    .status-progress {
+        display: flex;
+        align-items: flex-start;
+        width: 100%;
+        margin: 25px 0 30px;
+    }
+
+    .progress-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .progress-circle {
+        width: 38px;
+        height: 38px;
+        border: 2px solid #C7CBD3;
+        border-radius: 50%;
+        background: #FFFFFF;
+        color: #9299A6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 10px;
+        z-index: 1;
+    }
+
+    .progress-step strong {
+        font-size: 10px;
+        color: #89909D;
+        line-height: 1.4;
+        max-width: 85px;
+        overflow-wrap: anywhere;
+    }
+
+    .progress-step.done .progress-circle,
+    .progress-step.current .progress-circle {
+        background: #EBC64F;
+        border-color: #EBC64F;
+        color: #FFFFFF;
+    }
+
+    .progress-step.done strong,
+    .progress-step.current strong {
+        color: #263653;
+    }
+
+    .progress-line {
+        flex: 1;
+        height: 3px;
+        background: #D9DCE2;
+        margin-top: 18px;
+        min-width: 5px;
+    }
+
+        .progress-line.active {
+            background: #EBC64F;
+        }
+
+    /* ===== STATUS MESSAGE ===== */
+
+    .status-message {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px;
+        border: 1px solid #E4CF83;
+        background: #FFF8E3;
+        border-radius: 10px;
+        margin-bottom: 18px;
+        color: #263653;
+    }
+
+        .status-message > i {
+            font-size: 22px;
+            color: #D6AD38;
+        }
+
+        .status-message strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .status-message small {
+            display: block;
+            color: #697386;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+    /* ===== PROVIDER BUTTON ===== */
+
+    .start-service-button {
+        width: 100%;
+        min-height: 54px;
+        background: #203B82;
+        color: #EBC64F;
+        border: 1px solid #172F70;
+        border-radius: 9px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+        .start-service-button i {
+            margin-right: 9px;
+        }
+
+        .start-service-button:hover {
+            background: #172F70;
+            transform: translateY(-1px);
+        }
+
+        .start-service-button:active {
+            transform: translateY(0);
+        }
+
+    /* ===== FINAL STATUS ===== */
+
+    .waiting-payment,
+    .completed-message {
+        padding: 15px;
+        border-radius: 9px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 13px;
+    }
+
+    .waiting-payment {
+        background: #FFF4D6;
+        color: #936A13;
+        border: 1px solid #E9D18D;
+    }
+
+    .completed-message {
+        background: #E1F5E8;
+        color: #237A45;
+        border: 1px solid #B9E3C7;
+    }
+
+    .status-feedback {
+        margin-top: 15px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #E8F0FF;
+        color: #203B82;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .status-note {
+        margin-top: 15px;
+        color: #697386;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    /* ===== JOB NOTES ===== */
+
+    .empty-note {
+        color: #566174;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    /* ===== RESPONSIVE ===== */
+
+    @@media (max-width: 1100px) {
+        .details-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 576px) {
+
+        .job-details-page {
+            padding: 15px;
+        }
+
+        .details-heading {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .service-information {
+            flex-direction: column;
+        }
+
+        .service-photo,
+        .service-photo-placeholder {
+            width: 100%;
+            height: 170px;
+        }
+
+        .status-card {
+            padding: 15px;
+        }
+
+        .progress-circle {
+            width: 30px;
+            height: 30px;
+            font-size: 11px;
+        }
+
+        .progress-line {
+            margin-top: 14px;
+        }
+
+        .progress-step strong {
+            font-size: 9px;
+        }
+    }
+
+
+    /* ===== Assigned Team ===== */
+
+    .team-card {
+        margin-top: 18px;
+    }
+
+    .team-members {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 22px 15px;
+        padding: 12px 5px;
+    }
+
+    .team-member {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        min-width: 0;
+    }
+
+    .team-avatar {
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+        background: #DFEAFE;
+        color: #203B82;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 25px;
+        font-weight: 800;
+        margin-bottom: 12px;
+        border: 3px solid #EDF3FF;
+    }
+
+    .team-member h5 {
+        font-size: 15px;
+        font-weight: 700;
+        color: #172033;
+        margin: 0 0 9px;
+        overflow-wrap: anywhere;
+    }
+
+    .team-you {
+        background: #DFEAFE;
+        color: #203B82;
+        padding: 5px 20px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .team-role {
+        color: #687386;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+
+</style>

@@ -2,18 +2,10 @@
 
 @{
     ViewData["Title"] = "Users Management";
-    Layout = null;
+    Layout = "_Layout";
 }
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Users Management - HomeService</title>
 
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <style>
         * {
@@ -28,102 +20,16 @@
             color: #1d2745;
         }
 
+
+
+    .main {
+        margin-left: 0;
+        padding: 35px;
+        min-height: 100vh;
+        width: 100%;
+    }
+
         
-
-        .main {
-            margin-left: 250px;
-            min-height: 100vh;
-        }
-
-        .topbar {
-            height: 85px;
-            background: white;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            padding: 0 40px;
-            box-shadow: 0 2px 10px rgba(0,0,0,.04);
-            gap: 25px;
-        }
-
-        .notification {
-            font-size: 21px;
-            color: #192440;
-            padding-right: 25px;
-            border-right: 1px solid #eee;
-        }
-
-        .admin-menu {
-            position: relative;
-        }
-
-        .admin {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            background: none;
-            border: none;
-            color: #192440;
-        }
-
-        .admin-avatar {
-            width: 43px;
-            height: 43px;
-            background: #e3bd60;
-            color: #192440;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 19px;
-        }
-
-        .dropdown {
-            display: none;
-            position: absolute;
-            right: 0;
-            top: 55px;
-            width: 190px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 5px 25px rgba(0,0,0,.12);
-            padding: 8px;
-            z-index: 100;
-        }
-
-            .dropdown.show {
-                display: block;
-            }
-
-            .dropdown a,
-            .dropdown button {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                width: 100%;
-                padding: 12px;
-                color: #39435b;
-                font-size: 13px;
-                text-decoration: none;
-                border: none;
-                background: none;
-                cursor: pointer;
-                border-radius: 7px;
-                text-align: left;
-            }
-
-                .dropdown a:hover,
-                .dropdown button:hover {
-                    background: #f5f6fa;
-                    color: #c5a044;
-                }
-
-            .dropdown .logout {
-                color: #d64545;
-            }
 
         .content {
             padding: 35px 40px;
@@ -422,10 +328,7 @@
                 padding: 25px 15px;
             }
 
-            .topbar {
-                padding: 0 15px;
-                height: 70px;
-            }
+            
 
             .stats-grid {
                 grid-template-columns: 1fr;
@@ -540,73 +443,13 @@
                 color: white;
             }
     </style>
-    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
-</head>
-
-<body>
-
-    <!-- SIDEBAR -->
-
-    <partial name="_Sidebar" />
+   
 
     <!-- MAIN -->
 
     <main class="main">
 
-        <!-- TOPBAR -->
-
-        <header class="topbar">
-
-            <div class="notification">
-                <i class="fa-regular fa-bell"></i>
-            </div>
-
-            <div class="admin-menu">
-
-                <button type="button"
-                        class="admin"
-                        id="adminButton">
-
-                    <div class="admin-avatar">
-                        <i class="fa-solid fa-user"></i>
-                    </div>
-
-                    <span>Admin</span>
-
-                    <i class="fa-solid fa-chevron-down"></i>
-
-                </button>
-
-                <div class="dropdown" id="adminDropdown">
-
-                    <a href="/Dashboard/Profile">
-                        <i class="fa-regular fa-user"></i>
-                        My Profile
-                    </a>
-
-                    <a href="/Dashboard/Settings">
-                        <i class="fa-solid fa-gear"></i>
-                        Settings
-                    </a>
-
-                    <form asp-controller="Account"
-                          asp-action="Logout"
-                          method="post">
-
-                        @Html.AntiForgeryToken()
-
-                        <button type="submit" class="logout">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            Logout
-                        </button>
-
-                    </form>
-
-                </div>
-
-            </div>
-
-        </header>
+       
 
         <!-- CONTENT -->
 
@@ -986,5 +829,3 @@
 
     </script>
 
-</body>
-</html>

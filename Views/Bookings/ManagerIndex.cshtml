@@ -7,13 +7,48 @@
     ViewData["Title"] = "Manager Booking Management";
 
     var bookings = Model?.ToList() ?? new List<HomeServiceBooking.Models.Booking>();
+
     var total = bookings.Count;
-    var pendingAssignment = bookings.Count(b => !b.BookingServices.SelectMany(bs => bs.BookingAssignments).Any());
-    var assigned = bookings.Count(b => b.BookingServices.SelectMany(bs => bs.BookingAssignments).Any()
-        && !new[] { "In Progress", "Completed", "Cancelled" }.Contains(b.Status ?? "", StringComparer.OrdinalIgnoreCase));
-    var inProgress = bookings.Count(b => string.Equals(b.Status, "In Progress", StringComparison.OrdinalIgnoreCase));
-    var completed = bookings.Count(b => string.Equals(b.Status, "Completed", StringComparison.OrdinalIgnoreCase));
-    var cancelled = bookings.Count(b => string.Equals(b.Status, "Cancelled", StringComparison.OrdinalIgnoreCase));
+
+ 
+    var pendingAssignment = bookings.Count(b =>
+        !b.BookingServices.Any(bs => bs.BookingAssignments.Any()));
+
+ 
+    var assigned = bookings.Count(b =>
+        b.BookingServices.Any(bs => bs.BookingAssignments.Any()));
+
+    
+    var inProgress = bookings.Count(b =>
+        b.BookingServices.Any(bs =>
+            string.Equals(
+                bs.BookingAssignments
+                    .OrderByDescending(ba => ba.AssignedAt)
+                    .ThenByDescending(ba => ba.AssignmentID)
+                    .FirstOrDefault()?.Status ?? b.Status,
+                "In Progress",
+                StringComparison.OrdinalIgnoreCase)));
+
+    var completed = bookings.Count(b =>
+        b.BookingServices.Any(bs =>
+            new[] { "Completed", "Completed (Unpaid)" }
+                .Contains(
+                    bs.BookingAssignments
+                        .OrderByDescending(ba => ba.AssignedAt)
+                        .ThenByDescending(ba => ba.AssignmentID)
+                        .FirstOrDefault()?.Status ?? b.Status,
+                    StringComparer.OrdinalIgnoreCase)));
+
+    var cancelled = bookings.Count(b =>
+        b.BookingServices.Any(bs =>
+            string.Equals(
+                bs.BookingAssignments
+                    .OrderByDescending(ba => ba.AssignedAt)
+                    .ThenByDescending(ba => ba.AssignmentID)
+                    .FirstOrDefault()?.Status ?? b.Status,
+                "Cancelled",
+                StringComparison.OrdinalIgnoreCase)));
+
 
     var serviceNamesAll = bookings.SelectMany(b => b.BookingServices)
         .Where(bs => bs.Service != null).Select(bs => bs.Service!.ServiceName)
@@ -715,7 +750,7 @@
                 <h1>Manage Bookings</h1>
                 <p>Review, manage and track all service bookings.</p>
             </div>
-            <div class="date-chip"><i class="fa-regular fa-calendar-days"></i> @todayText</div>
+            
         </div>
 
         <!-- Summary cards use live booking data from the controller -->
@@ -765,15 +800,36 @@
                             var serviceText = serviceNames.Any() ? string.Join(", ", serviceNames) : "No service assigned";
                             var providerText = providerNames.Any() ? string.Join(", ", providerNames) : "-";
                             var categoryText = categoryNames.Any() ? string.Join(", ", categoryNames) : "uncategorized";
-                            var status = booking.Status ?? "";
-                            var statusClass = status.ToLower() switch { "pending" => "status-pending", "confirmed" or "assigned" => "status-confirmed", "in progress" => "status-in-progress", "completed" => "status-completed", "cancelled" => "status-cancelled", _ => "status-default" };
+                                var serviceStatuses = booking.BookingServices
+                                .Select(bs => bs.BookingAssignments
+                                .OrderByDescending(ba => ba.AssignedAt)
+                                .ThenByDescending(ba => ba.AssignmentID)
+                                .FirstOrDefault()?.Status ?? booking.Status)
+                                .Where(s => !string.IsNullOrWhiteSpace(s))
+                                .Distinct(StringComparer.OrdinalIgnoreCase)
+                                .ToList();
+
+                                var status = serviceStatuses.Any()
+                                ? string.Join(", ", serviceStatuses)
+                                : booking.Status ?? "";
+
+                                var statusClass = status.ToLower() switch
+                                {
+                                    "pending" => "status-pending",
+                                    "confirmed" or "assigned" => "status-confirmed",
+                                    "started" => "status-confirmed",
+                                    "in progress" => "status-in-progress",
+                                    "completed" or "completed (unpaid)" => "status-completed",
+                                    "cancelled" => "status-cancelled",
+                                    _ => "status-default"
+                                };
                             var bookingDateText = booking.ScheduledDate.ToString("dd MMM yyyy");
                             var bookingTimeText = booking.ScheduledTime.ToString(@"hh\:mm");
                             var paymentText = booking.Payments.Any() ? string.Join(", ", booking.Payments.Select(p => p.PaymentStatus).Distinct()) : "Unpaid";
                             var paymentClass = booking.Payments.Any(p => string.Equals(p.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase)) ? "payment-paid" : "payment-pending";
                             var assignmentState = providerNames.Any() ? "assigned" : "pending-assignment";
                             var addressText = booking.Address ?? "Address not provided";
-                            <tr class="booking-row" data-search="@($"{booking.BookingID} {customerName} {customerEmail} {serviceText} {providerText} {addressText}".ToLower())" data-service="@serviceText.ToLower()" data-status="@status.ToLower()" data-assignment="@assignmentState" data-payment="@paymentText.ToLower()" data-date="@booking.ScheduledDate.ToString("yyyy-MM-dd")">
+                                <tr class="booking-row" data-search="@($"{booking.BookingID} {customerName} {customerEmail} {serviceText} {providerText} {addressText}".ToLower())" data-service="@serviceText.ToLower()" data-status="@string.Join(",", serviceStatuses.Select(s => s.ToLowerInvariant()))" data-assignment="@assignmentState" data-payment="@paymentText.ToLower()" data-date="@booking.ScheduledDate.ToString("yyyy-MM-dd")">
                                 <td><span class="booking-id">#BK-@booking.BookingID</span></td>
                                 <td><div class="service-cell"><span class="service-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span><div><div class="service-name">@serviceText</div><div class="sub-text">@categoryText</div></div></div></td>
                                 <td><div class="customer-cell"><span class="customer-avatar">@(customerName == "Unknown Customer" ? "?" : customerName.Substring(0, 1).ToUpper())</span><div><div class="customer-name">@customerName</div><div class="sub-text">@customerPhone</div></div></div></td>
@@ -925,21 +981,28 @@
 
             rows.forEach(row => {
                 const rowDate = row.dataset.date ? new Date(row.dataset.date + "T00:00:00") : null;
-                const rowStatus = row.dataset.status;
+                    const rowStatuses = row.dataset.status
+                    .split(",")
+                    .map(value => value.trim());
+
                 const rowAssignment = row.dataset.assignment;
                 const rowPayment = row.dataset.payment;
                 const matchesSearch = row.dataset.search.includes(keyword);
                 const matchesService = service === "all" || row.dataset.service.includes(service);
-                const matchesStatus = status === "all" || rowStatus === status;
+                const matchesStatus = status === "all" || rowStatuses.includes(status);
                 const paymentValues = rowPayment.split(",").map(value => value.trim());
                 const matchesPayment = payment === "all" || paymentValues.includes(payment);
                 let matchesDate = true;
                 if (dateMode === "today") matchesDate = rowDate && rowDate.getTime() === today.getTime();
                 if (dateMode === "week") matchesDate = rowDate && rowDate >= weekStart && rowDate <= today;
                 if (dateMode === "month") matchesDate = rowDate && rowDate >= monthStart && rowDate <= today;
-                let matchesTab = activeTab === "all" || rowStatus === activeTab || rowAssignment === activeTab;
+                let matchesTab = activeTab === "all" || rowStatuses.includes(activeTab) || rowAssignment === activeTab;
                 if (activeTab === "assigned") matchesTab = rowAssignment === "assigned";
                 if (activeTab === "pending-assignment") matchesTab = rowAssignment === "pending-assignment";
+                if (activeTab === "completed") {
+                   matchesTab = rowStatuses.includes("completed") ||
+                   rowStatuses.includes("completed (unpaid)");
+                }
                 const show = matchesSearch && matchesService && matchesStatus && matchesPayment && matchesDate && matchesTab;
                 row.style.display = show ? "" : "none";
                 if (show) visible++;

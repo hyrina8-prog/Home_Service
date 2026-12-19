@@ -14,19 +14,34 @@
 
     int GetStage(string status)
     {
-        status = (status ?? "").ToLowerInvariant();
+        status = (status ?? "").Trim().ToLowerInvariant();
+
         if (status.Contains("cancel")) return -1;
-        if (status.Contains("complete") || status.Contains("finish")) return 4;
+        if (status.Contains("completed (unpaid)") ||
+            status.Contains("completed unpaid")) return 4;
+        if (status == "completed" || status.Contains("finish")) return 5;
         if (status.Contains("progress")) return 3;
         if (status.Contains("start")) return 2;
         if (status.Contains("assign") || status.Contains("confirm")) return 1;
+
         return 0;
     }
 
-    var assignedCount = services.Count(x => GetStage(GetStatus(x)) >= 1 && GetStage(GetStatus(x)) != 4);
-    var progressCount = services.Count(x => GetStage(GetStatus(x)) == 3);
-    var completedCount = services.Count(x => GetStage(GetStatus(x)) == 4);
-    var cancelledCount = services.Count(x => GetStage(GetStatus(x)) == -1);
+    var assignedCount = services.Count(x =>
+    GetStage(GetStatus(x)) >= 1 &&
+    GetStage(GetStatus(x)) <= 4);
+
+    var progressCount = services.Count(x =>
+        GetStage(GetStatus(x)) == 3);
+
+    var unpaidCount = services.Count(x =>
+        GetStage(GetStatus(x)) == 4);
+
+    var completedCount = services.Count(x =>
+        GetStage(GetStatus(x)) == 5);
+
+    var cancelledCount = services.Count(x =>
+        GetStage(GetStatus(x)) == -1);
 }
 
 <!DOCTYPE html>
@@ -135,8 +150,8 @@
 
         .summary-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 4%;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 16px;
             margin-bottom: 42px;
         }
 
@@ -160,6 +175,12 @@
                 border-color: #5966d8;
                 background: #f5f6ff;
                 color: #5367c9;
+            }
+
+            .summary-card.unpaid {
+                border-color: #e8bd64;
+                background: #fffaf0;
+                color: #c58b20;
             }
 
             .summary-card.completed {
@@ -323,9 +344,9 @@
 
         .timeline {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             position: relative;
-            min-width: 280px;
+            min-width: 420px;
         }
 
             .timeline::before {
@@ -524,6 +545,48 @@
                 top: 12px;
             }
         }
+
+
+        .status-update-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 115px;
+        }
+
+        .status-select {
+            width: 100%;
+            padding: 9px 7px;
+            border: 1px solid #4268dc;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .save-status-btn {
+            width: 100%;
+            padding: 9px;
+            border: none;
+            border-radius: 8px;
+            background: #315bce;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .save-status-btn:hover {
+                background: #2448a8;
+            }
+
+        @@media(max-width: 1400px) {
+            .status-update-form {
+                grid-column: 1 / -1;
+                max-width: 180px;
+            }
+        }
+
     </style>
     <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
 </head>
@@ -540,15 +603,67 @@
             </div>
 
             <section class="summary-grid">
-                <div class="summary-card assigned"><div class="summary-icon"><i class="fa-regular fa-clipboard"></i></div><div class="summary-info"><h4>Assigned</h4><h2>@assignedCount</h2><small>Services</small></div></div>
-                <div class="summary-card progress"><div class="summary-icon"><i class="fa-solid fa-spinner"></i></div><div class="summary-info"><h4>In Progress</h4><h2>@progressCount</h2><small>Ongoing Services</small></div></div>
-                <div class="summary-card completed"><div class="summary-icon"><i class="fa-regular fa-circle-check"></i></div><div class="summary-info"><h4>Completed</h4><h2>@completedCount</h2><small>Finished Services</small></div></div>
-                <div class="summary-card cancelled"><div class="summary-icon"><i class="fa-regular fa-circle-xmark"></i></div><div class="summary-info"><h4>Cancelled</h4><h2>@cancelledCount</h2><small>Cancelled Services</small></div></div>
+
+                <div class="summary-card assigned">
+                    <div class="summary-icon"><i class="fa-regular fa-clipboard"></i></div>
+                    <div class="summary-info">
+                        <h4>Assigned</h4>
+                        <h2>@assignedCount</h2>
+                        <small>Services</small>
+                    </div>
+                </div>
+
+                <div class="summary-card progress">
+                    <div class="summary-icon"><i class="fa-solid fa-spinner"></i></div>
+                    <div class="summary-info">
+                        <h4>In Progress</h4>
+                        <h2>@progressCount</h2>
+                        <small>Ongoing Services</small>
+                    </div>
+                </div>
+
+                <div class="summary-card unpaid">
+                    <div class="summary-icon"><i class="fa-solid fa-wallet"></i></div>
+                    <div class="summary-info">
+                        <h4>Completed (Unpaid)</h4>
+                        <h2>@unpaidCount</h2>
+                        <small>Awaiting Payment</small>
+                    </div>
+                </div>
+
+                <div class="summary-card completed">
+                    <div class="summary-icon"><i class="fa-regular fa-circle-check"></i></div>
+                    <div class="summary-info">
+                        <h4>Completed</h4>
+                        <h2>@completedCount</h2>
+                        <small>Paid Services</small>
+                    </div>
+                </div>
+
+                <div class="summary-card cancelled">
+                    <div class="summary-icon"><i class="fa-regular fa-circle-xmark"></i></div>
+                    <div class="summary-info">
+                        <h4>Cancelled</h4>
+                        <h2>@cancelledCount</h2>
+                        <small>Cancelled Services</small>
+                    </div>
+                </div>
+
             </section>
 
             <div class="toolbar">
                 <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" type="text" placeholder="Search booking ID, customer or service..." /></div>
-                <div class="filter-box"><i class="fa-solid fa-sliders"></i><select id="statusFilter"><option value="all">All Services</option><option value="assigned">Assigned</option><option value="progress">In Progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
+                <div class="filter-box"><i class="fa-solid fa-sliders"></i>
+                    <select id="statusFilter">
+                        <option value="all">All Services</option>
+                        <option value="assigned">Assigned</option>
+                        <option value="started">Started</option>
+                        <option value="progress">In Progress</option>
+                        <option value="unpaid">Completed (Unpaid)</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                    </div>
             </div>
 
             <section class="service-list">
@@ -564,7 +679,16 @@
                         var stage = GetStage(status);
                         var customerName = item.Booking?.Customer?.User?.FullName ?? "Customer";
                         var searchText = $"Booking {item.BookingID} {customerName} Service {item.ServiceID} {status}";
-                        var filterStatus = stage switch { -1 => "cancelled", 4 => "completed", 3 => "progress", >= 1 => "assigned", _ => "unassigned" };
+                        var filterStatus = stage switch
+                        {
+                            -1 => "cancelled",
+                            5 => "completed",
+                            4 => "unpaid",
+                            3 => "progress",
+                            2 => "started",
+                            1 => "assigned",
+                            _ => "unassigned"
+                        };
 
                         <div class="service-row" data-search="@searchText.ToLowerInvariant()" data-status="@filterStatus">
                             <div class="service-info">
@@ -577,9 +701,16 @@
                             </div>
                             <div class="schedule-info"><p>@item.Booking?.ScheduledDate.ToString("dd MMM yyyy")</p><p>@item.Booking?.ScheduledTime.ToString(@"hh\:mm")</p></div>
                             <div class="timeline">
-                                @for (int step = 1; step <= 4; step++)
+                                @for (int step = 1; step <= 5; step++)
                                 {
-                                    var stepName = step switch { 1 => "Assigned", 2 => "Started", 3 => "In Progress", _ => "Completed" };
+                                    var stepName = step switch
+                                    {
+                                        1 => "Assigned",
+                                        2 => "Started",
+                                        3 => "In Progress",
+                                        4 => "Completed (Unpaid)",
+                                        _ => "Completed"
+                                    };
                                     var isDone = stage >= step;
                                     var isCurrent = stage == step - 1;
                                     <div class="timeline-step @(isDone ? "done" : isCurrent ? "current" : "")">
@@ -595,8 +726,15 @@
                                     </div>
                                 }
                             </div>
-                            <div class="status-button">@status</div>
-                            <button class="row-menu" type="button" aria-label="More actions"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+
+                            @{
+                                var currentAssignment = item.BookingAssignments?.FirstOrDefault();
+                            }
+
+                            <div class="status-button">
+                                @status
+                            </div>
+
                         </div>
                     }
                 }

@@ -1,0 +1,177 @@
+﻿@model MyAvailabilityViewModel
+
+@{
+    ViewData["Title"] = "My Availability";
+}
+
+<section class="section">
+    <div class="container">
+
+        <div class="page-title">
+            <span class="eyebrow">PROVIDER ACCOUNT</span>
+            <h2>My Availability</h2>
+            <p>View your weekly work schedule and manage your leave requests.</p>
+        </div>
+
+        <!-- Weekly Schedule -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>My Weekly Schedule</h4>
+            </div>
+
+            <div class="card-body">
+                @if (Model.Schedule != null && Model.Schedule.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Day</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Schedule)
+                                {
+                                    <tr>
+                                        <td>@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName((DayOfWeek)item.DayOfWeek)</td>
+                                        <td>@DateTime.Today.Add(item.StartTime).ToString("hh:mm tt")</td>
+                                        <td>@DateTime.Today.Add(item.EndTime).ToString("hh:mm tt")</td>
+                                        <td>
+                                            @if (item.IsAvailable)
+                                            {
+                                                <span class="badge bg-success">Available</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Unavailable</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No work schedule has been configured by your manager yet.</p>
+                }
+            </div>
+        </div>
+
+        <!-- Request Leave -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Request Leave</h4>
+            </div>
+
+            <div class="card-body">
+                <form asp-controller="MyAvailability"
+                      asp-action="SubmitLeaveRequest"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NewLeaveRequest.StartDate" class="form-label">
+                                Start Date
+                            </label>
+                            <input asp-for="NewLeaveRequest.StartDate"
+                                   type="date"
+                                   class="form-control"
+                                   required />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NewLeaveRequest.EndDate" class="form-label">
+                                End Date
+                            </label>
+                            <input asp-for="NewLeaveRequest.EndDate"
+                                   type="date"
+                                   class="form-control"
+                                   required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NewLeaveRequest.Reason" class="form-label">
+                            Reason
+                        </label>
+                        <textarea asp-for="NewLeaveRequest.Reason"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="Please explain why you need leave..."
+                                  required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Submit Leave Request
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Leave Request History -->
+        <div class="card">
+            <div class="card-header">
+                <h4>My Leave Requests</h4>
+            </div>
+
+            <div class="card-body">
+                @if (Model.LeaveRequests != null && Model.LeaveRequests.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                    <th>Manager Note</th>
+                                    <th>Requested At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var request in Model.LeaveRequests)
+                                {
+                                    <tr>
+                                        <td>@request.StartDate.ToString("dd MMM yyyy")</td>
+                                        <td>@request.EndDate.ToString("dd MMM yyyy")</td>
+                                        <td>@request.Reason</td>
+                                        <td>
+                                            @if (request.Status == "Approved")
+                                            {
+                                                <span class="badge bg-success">Approved</span>
+                                            }
+                                            else if (request.Status == "Rejected")
+                                            {
+                                                <span class="badge bg-danger">Rejected</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">Pending</span>
+                                            }
+                                        </td>
+                                        <td>@(string.IsNullOrWhiteSpace(request.ManagerNote) ? "-" : request.ManagerNote)</td>
+                                        <td>@request.RequestedAt.ToString("dd MMM yyyy")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">You haven't submitted any leave requests yet.</p>
+                }
+            </div>
+        </div>
+
+    </div>
+</section>

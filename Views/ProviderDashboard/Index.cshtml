@@ -1,0 +1,598 @@
+﻿@model HomeServiceBooking.Models.ProviderDashboardViewModel
+
+@{
+    ViewData["Title"] = "Provider Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="provider-dashboard">
+
+    <div class="dashboard-heading">
+        <div>
+            <h2>Welcome, @Model.ProviderName!</h2>
+            <p>Here's your service overview for today.</p>
+        </div>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="summary-grid">
+
+        <div class="summary-card jobs-card">
+            <div class="summary-icon">
+                <i class="fa-solid fa-briefcase"></i>
+            </div>
+            <div>
+                <h6>My Total Jobs</h6>
+                <h2>@Model.TodaysJobs</h2>
+                <small>Total assigned services</small>
+            </div>
+        </div>
+
+        <div class="summary-card progress-card">
+            <div class="summary-icon">
+                <i class="fa-regular fa-clock"></i>
+            </div>
+            <div>
+                <h6>In Progress</h6>
+                <h2>@Model.InProgress</h2>
+                <small>Currently working</small>
+            </div>
+        </div>
+
+        <div class="summary-card completed-card">
+            <div class="summary-icon">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div>
+                <h6>Completed</h6>
+                <h2>@Model.Completed</h2>
+                <small>Completed services</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="dashboard-content">
+
+        <div class="jobs-section">
+
+            <div class="section-header">
+                <h4>All My Jobs</h4>
+                <a asp-controller="ProviderBookings"
+                   asp-action="Index">
+                    View all jobs <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </div>
+
+            @if (Model.TodaysJobList.Any())
+            {
+                @foreach (var job in Model.TodaysJobList)
+                {
+                    <div class="job-card">
+
+                        <div class="job-card-top">
+                            <div>
+                                <strong>#BK-@job.BookingID</strong>
+
+                                <span class="status-badge">
+                                    @job.Status
+                                </span>
+                            </div>
+
+                            <h6>@job.ServiceName</h6>
+                        </div>
+
+                        <div class="job-information">
+
+                            <div>
+                                <small>
+                                    <i class="fa-regular fa-user"></i>
+                                    Customer
+                                </small>
+                                <strong>@job.CustomerName</strong>
+                            </div>
+
+                            <div>
+                                <small>
+                                    <i class="fa-regular fa-clock"></i>
+                                    Time
+                                </small>
+                                <strong>@job.ScheduledTime.ToString(@"hh\:mm")</strong>
+                            </div>
+
+                            <div>
+                                <small>
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    Location
+                                </small>
+                                <strong>@job.Address</strong>
+                            </div>
+
+                        </div>
+
+                        <div class="job-card-footer">
+                            <span>
+                                @job.ScheduledDate.ToString("dd MMM yyyy")
+                            </span>
+
+                            <a asp-controller="ProviderBookings"
+                               asp-action="Details"
+                               asp-route-id="@job.AssignmentID"
+                               class="job-button">
+                                View Job Details
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </a>
+                        </div>
+
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-jobs">
+                    <i class="fa-regular fa-calendar"></i>
+                    <h5>No Jobs Today</h5>
+                    <p>You don't have any assigned jobs for today.</p>
+                </div>
+            }
+
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="right-dashboard">
+
+            <div class="side-card">
+                <div class="section-header">
+                    <h5>Upcoming Job</h5>
+                </div>
+
+                @if (Model.UpcomingJob != null)
+                {
+                    <h6>#BK-@Model.UpcomingJob.BookingID</h6>
+                    <p>@Model.UpcomingJob.ServiceName</p>
+
+                    <small>
+                        <i class="fa-regular fa-clock"></i>
+                        @Model.UpcomingJob.ScheduledDate.ToString("dd MMM yyyy"),
+                        @Model.UpcomingJob.ScheduledTime.ToString(@"hh\:mm")
+                    </small>
+
+                    <br />
+
+                    <small>
+                        <i class="fa-solid fa-location-dot"></i>
+                        @Model.UpcomingJob.Address
+                    </small>
+                }
+                else
+                {
+                    <p>No upcoming jobs.</p>
+                }
+            </div>
+
+            <div class="side-card">
+                <div class="section-header">
+                    <h5>My Availability</h5>
+                    <a asp-controller="ProviderAvailability"
+                       asp-action="Index">
+                        Manage
+                    </a>
+                </div>
+
+                <p>Availability schedule</p>
+
+                @if (Model.Availability.Any())
+                {
+                    @foreach (var item in Model.Availability)
+                    {
+                        <div class="availability-item">
+                            <strong>
+                                @(System.Globalization.CultureInfo.InvariantCulture
+                                    .DateTimeFormat.GetDayName((DayOfWeek)item.DayOfWeek))
+                            </strong>
+
+                            <span>
+                                @(item.IsAvailable
+                                    ? $"{item.StartTime:hh\\:mm} - {item.EndTime:hh\\:mm}"
+                                    : "Unavailable")
+                            </span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p>No availability schedule found.</p>
+                }
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .provider-dashboard {
+        padding: 25px;
+        color: #192440;
+    }
+
+    .dashboard-heading {
+        margin-bottom: 25px;
+    }
+
+        .dashboard-heading h2 {
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .dashboard-heading p {
+            color: #888;
+        }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 25px;
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+
+    .summary-icon {
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #f4eddc;
+        color: #c49a3e;
+        font-size: 22px;
+    }
+
+    .summary-card h6 {
+        font-weight: 600;
+    }
+
+    .summary-card h2 {
+        font-size: 27px;
+        font-weight: 700;
+        color: #c49a3e;
+        margin: 5px 0;
+    }
+
+    .summary-card small {
+        color: #888;
+    }
+
+    .dashboard-content {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 22px;
+    }
+
+    .jobs-section,
+    .side-card {
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        border-radius: 13px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+    }
+
+        .section-header h4,
+        .section-header h5 {
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .section-header a {
+            color: #b18a36;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+    .job-card {
+        border: 1px solid #e5e5e5;
+        border-left: 4px solid #c49a3e;
+        border-radius: 10px;
+        padding: 17px;
+        margin-bottom: 14px;
+    }
+
+    .job-card-top > div {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .job-card-top h6 {
+        font-weight: 600;
+    }
+
+    .status-badge {
+        background: #f4eddc;
+        color: #9b7528;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+    }
+
+    .job-information {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        padding: 15px 0;
+        border-top: 1px solid #eee;
+        border-bottom: 1px solid #eee;
+    }
+
+        .job-information div {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .job-information small {
+            color: #888;
+        }
+
+        .job-information strong {
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+    .job-card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        gap: 10px;
+        font-size: 12px;
+    }
+
+    .job-button {
+        border: 1px solid #c49a3e;
+        color: #a27a29;
+        padding: 8px 14px;
+        border-radius: 7px;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .right-dashboard {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .side-card h6 {
+        font-weight: 700;
+    }
+
+    .side-card small {
+        color: #777;
+        line-height: 2;
+    }
+
+    .availability-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 0;
+        border-bottom: 1px solid #eee;
+        font-size: 12px;
+    }
+
+    .empty-jobs {
+        text-align: center;
+        padding: 50px 15px;
+        color: #888;
+    }
+
+        .empty-jobs i {
+            font-size: 35px;
+            margin-bottom: 15px;
+            color: #c49a3e;
+        }
+
+    @@media (max-width: 992px) {
+        .dashboard-content {
+            grid-template-columns: 1fr;
+        }
+
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .job-information {
+            grid-template-columns: 1fr;
+        }
+    }
+
+
+    /* ===== Improve Provider Dashboard Readability ===== */
+
+    .provider-dashboard {
+        background: #F5F6F8;
+        color: #172033;
+    }
+
+    /* Heading */
+    .dashboard-heading h2 {
+        color: #172033;
+    }
+
+    .dashboard-heading p {
+        color: #555E6E;
+        font-weight: 500;
+    }
+
+    /* Summary Cards */
+    .summary-card {
+        background: #FFFFFF;
+        border: 1px solid #D5D9E1;
+        box-shadow: 0 3px 8px rgba(20, 30, 50, 0.07);
+    }
+
+        .summary-card h6 {
+            color: #273247;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .summary-card h2 {
+            color: #A77D22;
+            font-size: 29px;
+        }
+
+        .summary-card small {
+            color: #586274;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+    /* Summary Icons */
+    .summary-icon {
+        background: #F2E8CF;
+        color: #9A711D;
+    }
+
+    /* Main Sections */
+    .jobs-section,
+    .side-card {
+        background: #FFFFFF;
+        border: 1px solid #D5D9E1;
+        box-shadow: 0 3px 8px rgba(20, 30, 50, 0.06);
+    }
+
+    .section-header h4,
+    .section-header h5 {
+        color: #172033;
+    }
+
+    /* Links */
+    .section-header a {
+        color: #9A711D;
+        font-weight: 700;
+    }
+
+    /* Job Card */
+    .job-card {
+        background: #FFFFFF;
+        border: 1px solid #D5D9E1;
+        border-left: 4px solid #B08B32;
+        box-shadow: 0 2px 6px rgba(20, 30, 50, 0.05);
+    }
+
+    .job-card-top strong {
+        color: #172033;
+        font-size: 14px;
+    }
+
+    .job-card-top h6 {
+        color: #303B4D;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    /* Status */
+    .status-badge {
+        background: #FFF0D0;
+        color: #8A5B08;
+        font-weight: 700;
+        border: 1px solid #EAD49D;
+    }
+
+    /* Customer, Time, Location */
+    .job-information {
+        border-top: 1px solid #DDE1E8;
+        border-bottom: 1px solid #DDE1E8;
+    }
+
+        .job-information small {
+            color: #566174;
+            font-weight: 600;
+        }
+
+        .job-information strong {
+            color: #172033;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+    /* Job Footer */
+    .job-card-footer {
+        color: #394457;
+        font-weight: 600;
+    }
+
+    .job-button {
+        background: #FFFFFF;
+        border: 1px solid #A77D22;
+        color: #8A6418;
+        font-weight: 700;
+    }
+
+        .job-button:hover {
+            background: #A77D22;
+            color: #FFFFFF;
+        }
+
+    /* Upcoming Job and Availability */
+    .side-card h6 {
+        color: #172033;
+        font-size: 15px;
+    }
+
+    .side-card p {
+        color: #394457;
+    }
+
+    .side-card small {
+        color: #566174;
+        font-weight: 500;
+    }
+
+    .availability-item {
+        color: #263247;
+        border-bottom: 1px solid #DDE1E8;
+        font-weight: 600;
+    }
+
+    /* Empty State */
+    .empty-jobs {
+        color: #586274;
+    }
+
+        .empty-jobs h5 {
+            color: #172033;
+        }
+
+        .empty-jobs p {
+            color: #586274;
+        }
+
+</style>

@@ -118,16 +118,27 @@
                 <i class="fa-solid fa-chevron-down"></i>
             </button>
 
-            <div class="dropdown-menu" id="profileMenu">
-                <a asp-controller="Dashboard" asp-action="Profile">
-                    <i class="fa-solid fa-user"></i>
-                    My Profile
-                </a>
 
-                <a asp-controller="Dashboard" asp-action="Settings">
-                    <i class="fa-solid fa-gear"></i>
-                    Settings
-                </a>
+            <div class="dropdown-menu" id="profileMenu">
+                @if (User.IsInRole("Provider"))
+                {
+                    <a asp-controller="ProviderDashboard" asp-action="Profile">
+                        <i class="fa-solid fa-user"></i>
+                        My Profile
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Dashboard" asp-action="Profile">
+                        <i class="fa-solid fa-user"></i>
+                        My Profile
+                    </a>
+
+                    <a asp-controller="Dashboard" asp-action="Settings">
+                        <i class="fa-solid fa-gear"></i>
+                        Settings
+                    </a>
+                }
 
                 <form asp-controller="Account" asp-action="Logout" method="post">
                     @Html.AntiForgeryToken()
@@ -137,6 +148,7 @@
                     </button>
                 </form>
             </div>
+
         </div>
     </div>
 </header>

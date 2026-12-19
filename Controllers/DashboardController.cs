@@ -39,10 +39,29 @@ namespace HomeServiceBooking.Controllers
             return Convert.ToDecimal(await command.ExecuteScalarAsync());
         }
 
+
+        private async Task<int> GetServiceStatusCountAsync(
+     string sql, string status, DateTime selectedDate)
+        {
+            using var connection = _factory.CreateConnection();
+            await connection.OpenAsync();
+
+            using var command = new SqlCommand(sql, connection);
+
+            command.Parameters.AddWithValue("@Status", status);
+            command.Parameters.AddWithValue("@SelectedDate", selectedDate.Date);
+
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
+        }
+
         // DASHBOARD OVERVIEW
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(DateTime? selectedDate)
         {
+            var filterDate = selectedDate?.Date ?? DateTime.Today;
+
+            ViewBag.SelectedDate = filterDate.ToString("yyyy-MM-dd");
+
             ViewBag.TotalUsers = await GetCountAsync(
                 "SELECT COUNT(*) FROM [Users]");
 
@@ -64,17 +83,70 @@ namespace HomeServiceBooking.Controllers
             ViewBag.TotalRevenue = await GetDecimalAsync(
                 "SELECT COALESCE(SUM(Amount), 0) FROM Payment WHERE PaymentStatus = 'Paid'");
 
-            ViewBag.PendingBookings = await GetCountAsync(
-                "SELECT COUNT(*) FROM Booking WHERE Status = 'Pending'");
+            // Today's Revenue
+            ViewBag.TodayRevenue = await GetDecimalAsync(@"
+                SELECT COALESCE(SUM(Amount), 0)
+                FROM Payment
+                WHERE PaymentStatus = 'Paid'
+                  AND PaymentDate >= CAST(GETDATE() AS DATE)
+                  AND PaymentDate < DATEADD(DAY, 1, CAST(GETDATE() AS DATE))
+            ");
 
-            ViewBag.ConfirmedBookings = await GetCountAsync(
-                "SELECT COUNT(*) FROM Booking WHERE Status = 'Confirmed'");
+            // This Month's Revenue
 
-            ViewBag.InProgressBookings = await GetCountAsync(
-                "SELECT COUNT(*) FROM Booking WHERE Status = 'In Progress'");
+                    ViewBag.MonthRevenue = await GetDecimalAsync($@"
+            SELECT COALESCE(SUM(Amount), 0)
+            FROM Payment
+            WHERE PaymentStatus = 'Paid'
+              AND PaymentDate >= '{filterDate:yyyy-MM-01}'
+              AND PaymentDate < DATEADD(
+                  MONTH, 1, '{filterDate:yyyy-MM-01}'
+              )
+        ");
 
-            ViewBag.CompletedBookings = await GetCountAsync(
-                "SELECT COUNT(*) FROM Booking WHERE Status = 'Completed'");
+
+
+            // Count service statuses from BookingAssignment
+            // Use the latest assignment for each BookingService
+
+            string serviceStatusSql = @"
+                SELECT COUNT(*)
+                FROM BookingService bs
+                INNER JOIN Booking b
+                    ON bs.BookingID = b.BookingID
+                OUTER APPLY
+                (
+                    SELECT TOP 1 ba.Status
+                    FROM BookingAssignment ba
+                    WHERE ba.BookingServiceID = bs.BookingServiceID
+                    ORDER BY ba.AssignedAt DESC
+                ) latest
+                WHERE CAST(b.ScheduledDate AS DATE) = @SelectedDate
+                  AND LOWER(LTRIM(RTRIM(
+                      COALESCE(latest.Status, b.Status, 'Pending')
+                  ))) = @Status";
+
+            ViewBag.PendingBookings =
+                await GetServiceStatusCountAsync(
+                    serviceStatusSql, "pending", filterDate);
+
+            ViewBag.ConfirmedBookings =
+                await GetServiceStatusCountAsync(
+                    serviceStatusSql, "confirmed", filterDate);
+
+            ViewBag.InProgressBookings =
+                await GetServiceStatusCountAsync(
+                    serviceStatusSql, "in progress", filterDate) +
+                await GetServiceStatusCountAsync(
+                    serviceStatusSql, "started", filterDate);
+
+            ViewBag.CompletedBookings =
+                await GetServiceStatusCountAsync(
+                    serviceStatusSql, "completed", filterDate) +
+                await GetServiceStatusCountAsync(
+                    serviceStatusSql, "completed (unpaid)", filterDate);
+
+
 
             // Recent Users
             var recentUsers = new List<User>();

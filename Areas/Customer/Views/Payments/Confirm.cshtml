@@ -1,0 +1,121 @@
+﻿@{
+    ViewData["Title"] = "Confirm Payment";
+    decimal amount = (decimal)ViewBag.Amount;
+}
+
+<section class="hs-payment-page">
+    <div class="hs-payment-container">
+
+        <div class="hs-breadcrumb">
+            <a asp-area="Customer"
+               asp-controller="Bookings"
+               asp-action="Index">My Bookings</a>
+            <span> › Payment › Confirm Payment</span>
+        </div>
+
+        <div class="hs-payment-heading">
+            <h1>Confirm Your Payment</h1>
+            <p>Please review your payment information before confirming.</p>
+        </div>
+
+        <div class="hs-payment-card" style="max-width:650px;margin:auto;">
+
+            <div style="text-align:center;margin-bottom:25px;">
+                <i class="fa-solid fa-file-invoice-dollar"
+                   style="font-size:42px;color:#d6b957;"></i>
+
+                <h2 style="margin-top:15px;">Payment Confirmation</h2>
+
+                <p style="color:#667085;font-size:13px;">
+                    Please check that all information is correct.
+                </p>
+            </div>
+
+            <div class="hs-detail-row">
+                <span>Booking ID</span>
+                <strong>#BK-@(((int)ViewBag.BookingID).ToString("D6"))</strong>
+            </div>
+
+            <div class="hs-detail-row">
+                <span>Service</span>
+                <strong>@ViewBag.ServiceName</strong>
+            </div>
+
+            <div class="hs-detail-row">
+                <span>Date</span>
+                <strong>
+                    @(((DateTime)ViewBag.BookingDate).ToString("dd MMM yyyy"))
+                </strong>
+            </div>
+
+            <div class="hs-detail-row">
+                <span>Time</span>
+                <strong>
+                    @(((TimeSpan)ViewBag.BookingTime).ToString(@"hh\:mm"))
+                </strong>
+            </div>
+
+            <div class="hs-detail-row">
+                <span>Address</span>
+                <strong>@ViewBag.Address</strong>
+            </div>
+
+            <div class="hs-detail-row">
+                <span>Payment Method</span>
+                <strong>@ViewBag.PaymentMethod</strong>
+            </div>
+
+            <hr class="hs-payment-divider" />
+
+            <div class="hs-total-row">
+                <span>Total Amount</span>
+                <strong>$@amount.ToString("0.00")</strong>
+            </div>
+
+            <div class="hs-secure-box" style="margin-top:25px;">
+                <span class="hs-secure-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </span>
+                <span>
+                    <strong>Demo Payment Confirmation</strong>
+                    <small>
+                        No real money will be charged.
+                    </small>
+                </span>
+            </div>
+
+            <form asp-area="Customer"
+                  asp-controller="Payments"
+                  asp-action="Confirm"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="bookingServiceId"
+                       value="@ViewBag.BookingServiceID" />
+
+                <input type="hidden"
+                       name="paymentMethod"
+                       value="@ViewBag.PaymentMethod" />
+
+                <button type="submit"
+                        class="hs-pay-button">
+                    <i class="fa-solid fa-circle-check"></i>
+                    Confirm Payment - $@amount.ToString("0.00")
+                </button>
+
+            </form>
+
+            <a asp-area="Customer"
+               asp-controller="Payments"
+               asp-action="Checkout"
+               asp-route-bookingServiceId="@ViewBag.BookingServiceID"
+               class="hs-cancel-link">
+                <i class="fa-solid fa-arrow-left"></i>
+                Go Back and Change Payment Method
+            </a>
+
+        </div>
+    </div>
+</section>

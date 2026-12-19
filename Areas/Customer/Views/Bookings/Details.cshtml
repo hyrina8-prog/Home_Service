@@ -1,31 +1,460 @@
-@model BookingSummary
+﻿@model BookingSummary
 
 @{
     ViewData["Title"] = "Booking Details";
+
+    var firstService = Model.Services.FirstOrDefault();
+    var bookingDate = Model.Date;
 }
 
-<div class="container breadcrumb">
-    <a asp-action="Index">My bookings</a> / Booking details
-</div>
+<section class="booking-detail-page">
+    <div class="booking-detail-container">
 
-<section class="section">
-    <div class="container narrow">
-        <div class="page-title left">
-            <span class="eyebrow">BOOKING INFORMATION</span>
-            <h1>Booking details</h1>
+        <!-- Breadcrumb -->
+        <div class="booking-breadcrumb">
+            <a asp-action="Index">Home</a>
+            <span>›</span>
+            <a asp-action="Index">My Bookings</a>
+            <span>›</span>
+            <span>Booking Details</span>
         </div>
 
-        <div class="summary-card">
-            <div class="booking-title">
-                <h2>@Model.ServiceName</h2>
-                <span class="status">@Model.Status</span>
+        <!-- Page Heading -->
+        <div class="booking-page-heading">
+            <div>
+                <h1>Booking Details</h1>
+                <p>View and manage your booking details</p>
             </div>
-            <div class="summary-line"><span>Booking ID</span><strong>@Model.Id</strong></div>
-            <div class="summary-line"><span>Date &amp; time</span><strong>@Model.Date.ToString("dd MMM yyyy - hh:mm tt")</strong></div>
-            <div class="summary-line"><span>Address</span><strong>@Model.Address</strong></div>
-            <div class="summary-line"><span>Professional</span><strong>@(Model.Technician ?? "Not assigned yet")</strong></div>
-            <div class="summary-line total"><span>Total amount</span><strong>$@Model.Amount.ToString("0.00")</strong></div>
-            <a class="text-link" asp-action="Index">Back to my bookings</a>
+
+            <a asp-action="Index" class="back-bookings-btn">
+                ← Back to My Bookings
+            </a>
         </div>
+
+        <!-- Main Booking Card -->
+        <div class="booking-hero-card">
+
+            @if (!string.IsNullOrWhiteSpace(firstService?.ImagePath))
+            {
+                <img src="@firstService.ImagePath"
+                     alt="@firstService.ServiceName"
+                     class="booking-hero-image" />
+            }
+            else
+            {
+                <div class="booking-image-placeholder">
+                    <i class="fa-solid fa-house"></i>
+                </div>
+            }
+
+            <div class="booking-hero-info">
+                <span class="booking-service-count">
+                    @Model.Services.Count Service(s)
+                </span>
+
+                <h2>
+                    @(firstService?.ServiceName ?? Model.ServiceName)
+                </h2>
+
+                <span class="booking-status-pill">
+                    @Model.Status
+                </span>
+
+                <p>
+                    <i class="fa-regular fa-calendar"></i>
+                    @bookingDate.ToString("dd MMM yyyy · hh:mm tt")
+                </p>
+
+                <p>
+                    <i class="fa-solid fa-location-dot"></i>
+                    @Model.Address
+                </p>
+
+                <p>
+                    <i class="fa-solid fa-user"></i>
+                    @(firstService?.Technician ?? "Provider not assigned")
+                </p>
+            </div>
+
+            <div class="booking-hero-meta">
+                <div>
+                    <small>Booking ID</small>
+                    <strong>#BK-@Model.Id</strong>
+                </div>
+
+                <div>
+                    <small>Scheduled Date</small>
+                    <strong>@bookingDate.ToString("dd MMM yyyy")</strong>
+                </div>
+
+                <div>
+                    <small>Scheduled Time</small>
+                    <strong>@bookingDate.ToString("hh:mm tt")</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Layout -->
+        <div class="booking-detail-grid">
+
+            <div class="booking-detail-main">
+
+
+                <!-- Booking Status Timeline -->
+                <div class="booking-panel">
+                    <h3>Booking Status</h3>
+
+                    <div class="booking-timeline">
+                        @{
+                            var bookingStages = new[]
+                            {
+                        "Assigned",
+                        "Started",
+                        "In Progress",
+                        "Completed (Unpaid)",
+                        "Completed"
+                        };
+
+                            var stageDescriptions = new[]
+                            {
+                        "Waiting for provider",
+                        "Waiting to start",
+                        "Service in progress",
+                        "Awaiting payment",
+                        "Paid & Closed"
+                        };
+                        }
+
+                        <div class="timeline-track">
+
+                            @foreach (var service in Model.Services)
+                            {
+                                var normalizedStatus =
+                                (service.Status ?? "").Trim().ToLowerInvariant();
+
+                                var currentStage = normalizedStatus switch
+                                {
+                                    "assigned" => 0,
+                                    "started" => 1,
+                                    "in progress" => 2,
+                                    "inprogress" => 2,
+                                    "completed (unpaid)" => 3,
+                                    "completed unpaid" => 3,
+                                    "completedunpaid" => 3,
+                                    "completed" => 4,
+                                    _ => -1
+                                };
+
+                                <div class="timeline-service">
+
+                                    <strong>@service.ServiceName</strong>
+
+                                    <div class="timeline-steps">
+
+                                        @for (int i = 0; i < bookingStages.Length; i++)
+                                        {
+                                            var completed = i <= currentStage;
+
+                                            <div class="timeline-step">
+
+                                                <div class="timeline-circle @(completed ? "done" : "")">
+
+                                                    @if (i < currentStage)
+                                                    {
+                                                        <i class="fa-solid fa-check"></i>
+                                                    }
+                                                    else if (i == currentStage)
+                                                    {
+                                                        <i class="fa-solid fa-circle"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>@(i + 1)</span>
+                                                    }
+
+                                                </div>
+
+                                                <small>@bookingStages[i]</small>
+
+                                                <span class="timeline-description">
+                                                    @stageDescriptions[i]
+                                                </span>
+
+                                            </div>
+                                        }
+
+                                    </div>
+                                </div>
+                            }
+
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Service Information -->
+                <div class="booking-panel">
+                    <h3>Service Information</h3>
+
+                    @foreach (var service in Model.Services)
+                    {
+                        <div class="booking-service-info">
+                            <div class="booking-service-text">
+                                <h4>@service.ServiceName</h4>
+
+                                <p>
+                                    <i class="fa-solid fa-tag"></i>
+                                    Service Price:
+                                    <strong>$@service.Price.ToString("0.00")</strong>
+                                </p>
+
+                                <p>
+                                    <i class="fa-solid fa-user"></i>
+                                    Provider:
+                                    @(service.Technician ?? "Not assigned")
+                                </p>
+
+                                <p>
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    Status:
+                                    <strong>@service.Status</strong>
+                                </p>
+                                @if (service.Status.Equals(
+                               "Completed (Unpaid)",
+                               StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <a asp-area="Customer"
+                                       asp-controller="Payments"
+                                       asp-action="Checkout"
+                                       asp-route-bookingServiceId="@service.BookingServiceID"
+                                       class="submit-review-btn">
+                                        <i class="fa-solid fa-credit-card"></i>
+                                        Pay Now
+                                    </a>
+                                }
+                                else if (service.Status.Equals(
+                                "Completed",
+                                StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="review-thanks">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        Paid
+                                    </span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(service.ImagePath))
+                            {
+                                <img src="@service.ImagePath"
+                                     alt="@service.ServiceName"
+                                     class="booking-service-thumb" />
+                            }
+                        </div>
+
+                        <div class="service-review-area">
+
+                            @if (service.Status.Equals(
+                           "Completed",
+                           StringComparison.OrdinalIgnoreCase))
+                            {
+                                <h4>Rate Your Experience</h4>
+
+                                @if (service.HasReview)
+                                {
+                                    <p class="review-thanks">
+                                        Thank you for your review!
+                                    </p>
+
+                                    <div class="review-stars">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <span class="@(i <= service.ReviewRating ? "active" : "")">★</span>
+                                        }
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(service.ReviewComment))
+                                    {
+                                        <p>@service.ReviewComment</p>
+                                    }
+
+                                    <small>
+                                        Reviewed on:
+                                        @service.ReviewDate?.ToString("dd MMM yyyy")
+                                    </small>
+                                }
+                                else
+                                {
+                                    <form asp-action="SubmitReview" method="post">
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@Model.Id" />
+
+                                        <input type="hidden"
+                                               name="bookingServiceId"
+                                               value="@service.BookingServiceID" />
+
+                                        <label>Rating</label>
+
+                                        <select name="rating" required>
+                                            <option value="">Select rating</option>
+                                            <option value="5">★★★★★ - Excellent</option>
+                                            <option value="4">★★★★ - Good</option>
+                                            <option value="3">★★★ - Average</option>
+                                            <option value="2">★★ - Poor</option>
+                                            <option value="1">★ - Very Poor</option>
+                                        </select>
+
+                                        <label>Comment</label>
+
+                                        <textarea name="comment"
+                                                  maxlength="1000"
+                                                  placeholder="Share your experience..."></textarea>
+
+                                        <button type="submit" class="submit-review-btn">
+                                            Submit Review
+                                        </button>
+                                    </form>
+                                }
+                            }
+                            else
+                            {
+                                <p class="review-waiting">
+                                    You can review this service after it is completed.
+                                </p>
+                            }
+
+                        </div>
+                    }
+                </div>
+
+                <!-- Assigned Technicians -->
+                <div class="booking-panel">
+                    <h3>Assigned Technicians (@Model.Services.Count(s => !string.IsNullOrWhiteSpace(s.Technician)))</h3>
+
+                    <div class="technician-list">
+                        @foreach (var service in Model.Services.Where(s => !string.IsNullOrWhiteSpace(s.Technician)))
+                        {
+                            <div class="technician-item">
+                                <div class="technician-avatar">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+
+                                <div>
+                                    <strong>@service.Technician</strong>
+                                    <small>@service.ServiceName</small>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!Model.Services.Any(s => !string.IsNullOrWhiteSpace(s.Technician)))
+                        {
+                            <p>No technicians assigned yet.</p>
+                        }
+                    </div>
+                </div>
+
+
+                <!-- Payment Information -->
+                <div class="booking-panel">
+                    <h3>Payment Information</h3>
+
+                    @foreach (var service in Model.Services)
+                    {
+                        <div class="payment-information" style="margin-bottom:16px;">
+                            <div class="summary-row">
+                                <span>@service.ServiceName</span>
+                                <strong>$@service.Price.ToString("0.00")</strong>
+                            </div>
+
+                            @if (service.PaymentID.HasValue)
+                            {
+                                <div class="review-alert success">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    Payment Successful
+                                </div>
+
+                                <a asp-area="Customer"
+                                   asp-controller="Bookings"
+                                   asp-action="Receipt"
+                                   asp-route-bookingServiceId="@service.BookingServiceID"
+                                   class="submit-review-btn">
+                                    <i class="fa-solid fa-receipt"></i>
+                                    View / Print Receipt
+                                </a>
+                            }
+                            else
+                            {
+                                <div class="payment-note">
+                                    <i class="fa-solid fa-wallet"></i>
+                                    <span>Payment has not been recorded yet.</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+            </div>
+
+            <!-- Right Sidebar -->
+            <aside class="booking-detail-sidebar">
+                <div class="booking-panel booking-summary-panel">
+                    <h3>Booking Summary</h3>
+
+                    <div class="summary-row">
+                        <span>Booking ID</span>
+                        <strong>#BK-@Model.Id</strong>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Services</span>
+                        <strong>@Model.Services.Count</strong>
+                    </div>
+
+                    @foreach (var service in Model.Services)
+                    {
+                        <div class="summary-row">
+                            <span>@service.ServiceName</span>
+                            <strong>$@service.Price.ToString("0.00")</strong>
+                        </div>
+                    }
+
+                    <div class="summary-row">
+                        <span>Date & Time</span>
+                        <strong>@bookingDate.ToString("dd MMM yyyy · hh:mm tt")</strong>
+                    </div>
+
+                    <div class="summary-total">
+                        <span>Total Amount</span>
+                        <strong>$@Model.Amount.ToString("0.00")</strong>
+                    </div>
+                </div>
+
+                <div class="booking-panel">
+                    <h3>Booking Address</h3>
+                    <p>
+                        <i class="fa-solid fa-location-dot"></i>
+                        @Model.Address
+                    </p>
+                </div>
+            </aside>
+
+        </div>
+
+        @if (TempData["ReviewSuccess"] != null)
+        {
+            <div class="review-alert success">
+                @TempData["ReviewSuccess"]
+            </div>
+        }
+
+        @if (TempData["ReviewError"] != null)
+        {
+            <div class="review-alert error">
+                @TempData["ReviewError"]
+            </div>
+        }
+
     </div>
 </section>

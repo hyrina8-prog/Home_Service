@@ -1,0 +1,619 @@
+﻿@model List<HomeServiceBooking.Models.ProviderJobViewModel>
+
+@{
+    ViewData["Title"] = "My Jobs";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="jobs-page">
+
+    <div class="page-heading">
+        <h2>My Jobs</h2>
+        <p>View and manage all jobs assigned to you.</p>
+    </div>
+
+    <!-- Search and Date -->
+    <div class="filter-toolbar">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput"
+                   placeholder="Search booking ID, customer or service..." />
+        </div>
+
+        <div class="date-box">
+            <i class="fa-solid fa-sliders"></i>
+            <input type="date" id="dateFilter" />
+        </div>
+    </div>
+
+    <div class="status-tabs">
+        <button class="status-tab active" data-status="all">All Jobs</button>
+        <button class="status-tab" data-status="Assigned">Assigned</button>
+        <button class="status-tab" data-status="Started">Started</button>
+        <button class="status-tab" data-status="In Progress">In Progress</button>
+        <button class="status-tab" data-status="Completed (Unpaid)">Completed (Unpaid)</button>
+        <button class="status-tab" data-status="Completed">Completed</button>
+        <button class="status-tab" data-status="Cancelled">Cancelled</button>
+    </div>
+
+    <!-- Jobs List -->
+    <div class="jobs-list" id="jobsList">
+
+        @foreach (var job in Model)
+        {
+            var status = job.Status ?? "Assigned";
+
+            <div class="job-card"
+                 data-status="@status"
+                 data-date="@job.ScheduledDate.ToString("yyyy-MM-dd")"
+                 data-search="@($"{job.BookingID} {job.ServiceName} {job.CustomerName}".ToLower())">
+
+                <div class="service-image">
+                    @if (!string.IsNullOrWhiteSpace(job.ImagePath))
+                    {
+                        <img src="@Url.Content(job.ImagePath)"
+                             alt="@job.ServiceName" />
+                    }
+                    else
+                    {
+                        <div class="no-image">
+                            <i class="fa-regular fa-image"></i>
+                        </div>
+                    }
+                </div>
+
+                <div class="job-information">
+
+                    <div class="job-title-row">
+                        <h3>#BK-@job.BookingID</h3>
+
+                        <span class="status-badge @status.Replace(" ", "-").ToLower()">
+                            <i class="fa-solid fa-circle"></i>
+                            @status
+                        </span>
+                    </div>
+
+                    <p class="service-name">@job.ServiceName</p>
+
+                    <div class="job-details">
+
+                        <div class="detail-item">
+                            <span>
+                                <i class="fa-regular fa-user"></i>
+                                Customer
+                            </span>
+                            <strong>@job.CustomerName</strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>
+                                <i class="fa-regular fa-calendar"></i>
+                                Time
+                            </span>
+                            <strong>
+                                @job.ScheduledDate.ToString("dd MMM yyyy"),
+                                @DateTime.Today.Add(job.ScheduledTime).ToString("hh:mm tt")
+                            </strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>
+                                <i class="fa-solid fa-location-dot"></i>
+                                Location
+                            </span>
+                            <strong>@job.Address</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="job-action">
+                    <a asp-controller="ProviderBookings"
+                       asp-action="Details"
+                       asp-route-id="@job.AssignmentID"
+                       class="details-btn">
+                        View Details
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                </div>
+
+            </div>
+        }
+
+        <div id="noJobsMessage" class="no-jobs" style="display:none;">
+            <i class="fa-solid fa-folder-open"></i>
+            <h3>No jobs found</h3>
+            <p>Try changing your search or filters.</p>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .jobs-page {
+        padding: 24px 30px;
+        background: #fff;
+        min-height: 100vh;
+    }
+
+    .page-heading h2 {
+        font-size: 23px;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 5px;
+    }
+
+    .page-heading p {
+        font-size: 13px;
+        color: #777;
+        margin-bottom: 22px;
+    }
+
+    .filter-toolbar {
+        display: flex;
+        gap: 25px;
+        margin-bottom: 20px;
+    }
+
+    .search-box, .date-box {
+        height: 43px;
+        border: 1px solid #c9c9c9;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        padding: 0 15px;
+        gap: 15px;
+        background: white;
+    }
+
+    .search-box {
+        width: 410px;
+    }
+
+        .search-box input, .date-box input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 12px;
+            color: #333;
+            background: transparent;
+        }
+
+        .search-box i, .date-box i {
+            font-size: 17px;
+            color: #111;
+        }
+
+    .date-box {
+        width: 230px;
+    }
+
+    .status-tabs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+
+    .status-tab {
+        height: 36px;
+        padding: 0 13px;
+        border: 1px solid #e5e7eb;
+        border-radius: 7px;
+        background: #fff;
+        color: #333;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        box-shadow: none;
+        white-space: nowrap;
+        transition: 0.2s;
+    }
+
+        .status-tab:hover {
+            background: #f5f6fa;
+            border-color: #cbd5e1;
+        }
+
+        .status-tab.active {
+            background: #1d2745;
+            color: #fff;
+            border-color: #1d2745;
+        }
+
+    .jobs-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .job-card {
+        min-height: 110px;
+        border: 1px solid #e5e5e5;
+        border-radius: 15px;
+        padding: 16px 25px;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        box-shadow: 0 2px 5px #00000008;
+        background: #fff;
+    }
+
+    .service-icon {
+        width: 66px;
+        height: 66px;
+        min-width: 66px;
+        border-radius: 11px;
+        background: #fff3d9;
+        border: 1px solid #f0d28a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #e5b743;
+        font-size: 25px;
+    }
+
+    .job-information {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .job-title-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 2px;
+    }
+
+        .job-title-row h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0;
+            color: #111;
+        }
+
+    .service-name {
+        font-size: 12px;
+        color: #555;
+        margin: 2px 0 7px;
+    }
+
+    .status-badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 5px;
+        color: #d69b32;
+        background: #fff6e6;
+    }
+
+        .status-badge i {
+            font-size: 7px;
+            margin-right: 4px;
+        }
+
+        .status-badge.in-progress {
+            color: #3974db;
+            background: #e5edff;
+        }
+
+        .status-badge.completed {
+            color: #4b9b61;
+            background: #e9f7ed;
+        }
+
+        .status-badge.cancelled {
+            color: #d83d45;
+            background: #f9dfe2;
+        }
+
+        .status-badge.started {
+            color: #8b62c8;
+            background: #f1eaff;
+        }
+
+        .status-badge.completed-(unpaid) {
+            color: #bd8730;
+            background: #fff4df;
+        }
+
+    .job-details {
+        display: flex;
+        gap: 35px;
+        flex-wrap: wrap;
+    }
+
+    .detail-item {
+        min-width: 130px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+        .detail-item span {
+            color: #777;
+            font-size: 11px;
+        }
+
+            .detail-item span i {
+                margin-right: 5px;
+            }
+
+        .detail-item strong {
+            font-size: 11px;
+            color: #111;
+            font-weight: 600;
+            padding-left: 19px;
+        }
+
+    .job-action {
+        margin-left: auto;
+        padding-left: 15px;
+    }
+
+    .details-btn {
+        width: 155px;
+        height: 38px;
+        border: 1px solid #173b91;
+        border-radius: 7px;
+        color: #173b91;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .details-btn:hover {
+            background: #173b91;
+            color: white;
+        }
+
+    .no-jobs {
+        text-align: center;
+        padding: 45px;
+        color: #777;
+    }
+
+        .no-jobs i {
+            font-size: 35px;
+            margin-bottom: 10px;
+        }
+
+        .no-jobs h3 {
+            font-size: 17px;
+            color: #333;
+        }
+
+    @@media (max-width: 900px) {
+        .job-card {
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .job-action {
+            width: 100%;
+            padding-left: 88px;
+        }
+
+        .job-details {
+            gap: 15px;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .jobs-page {
+            padding: 18px 12px;
+        }
+
+        .filter-toolbar {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .search-box, .date-box {
+            width: 100%;
+        }
+
+        .status-tabs {
+            gap: 8px;
+        }
+
+        .status-tab {
+            min-width: 95px;
+        }
+    }
+
+    .service-image {
+        width: 66px;
+        height: 66px;
+        min-width: 66px;
+        border-radius: 11px;
+        overflow: hidden;
+        border: 1px solid #e5e5e5;
+        background: #f5f5f5;
+    }
+
+        .service-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .no-image {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #aaa;
+        font-size: 24px;
+    }
+
+
+    /* Improve readability without changing the layout */
+
+    .jobs-page {
+        background: #F5F6F8;
+    }
+
+    .page-heading h2 {
+        color: #172033;
+    }
+
+    .page-heading p {
+        color: #555E6E;
+    }
+
+    /* Search and date */
+    .search-box,
+    .date-box {
+        border: 1px solid #C8CDD6;
+        background: #FFFFFF;
+    }
+
+        .search-box input,
+        .date-box input {
+            color: #172033;
+        }
+
+            .search-box input::placeholder {
+                color: #687386;
+            }
+
+    /* Status tabs */
+    .status-tab {
+        background: #FFFFFF;
+        border: 1px solid #D5D9E1;
+        color: #30394A;
+        font-weight: 600;
+    }
+
+        .status-tab.active {
+            background: #1D2A4A;
+            color: #FFFFFF;
+            border-color: #1D2A4A;
+        }
+
+    /* Job cards */
+    .job-card {
+        background: #FFFFFF;
+        border: 1px solid #D5D9E1;
+        box-shadow: 0 2px 6px rgba(20, 30, 50, 0.07);
+    }
+
+    .job-title-row h3 {
+        color: #172033;
+    }
+
+    .service-name {
+        color: #414B5C;
+    }
+
+    .detail-item span {
+        color: #555E6E;
+    }
+
+    .detail-item strong {
+        color: #172033;
+    }
+
+    /* Status badges */
+    .status-badge {
+        color: #94600B;
+        background: #FFF1D6;
+    }
+
+        .status-badge.in-progress {
+            color: #2459C5;
+            background: #E4ECFF;
+        }
+
+        .status-badge.completed {
+            color: #23834B;
+            background: #DDF5E5;
+        }
+
+        .status-badge.cancelled {
+            color: #C53030;
+            background: #FCE4E4;
+        }
+
+        .status-badge.started {
+            color: #7042A5;
+            background: #EFE5FF;
+        }
+
+    /* View details */
+    .details-btn {
+        color: #1D3F91;
+        border-color: #1D3F91;
+        font-weight: 700;
+    }
+
+        .details-btn:hover {
+            background: #1D3F91;
+            color: #FFFFFF;
+        }
+
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput = document.getElementById("searchInput");
+        const dateFilter = document.getElementById("dateFilter");
+        const tabs = document.querySelectorAll(".status-tab");
+        const cards = document.querySelectorAll(".job-card");
+        const noJobsMessage = document.getElementById("noJobsMessage");
+
+        let selectedStatus = "all";
+
+        function filterJobs() {
+            const search = searchInput.value.toLowerCase();
+            const date = dateFilter.value;
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const status = card.dataset.status;
+                const cardDate = card.dataset.date;
+                const searchText = card.dataset.search;
+
+               const matchStatus =
+                    selectedStatus === "all" ||
+                    status.toLowerCase() === selectedStatus.toLowerCase();
+
+                const matchSearch = searchText.includes(search);
+                const matchDate = !date || cardDate === date;
+
+                const show = matchStatus && matchSearch && matchDate;
+
+                card.style.display = show ? "flex" : "none";
+
+                if (show) visibleCount++;
+            });
+
+            noJobsMessage.style.display =
+                visibleCount === 0 ? "block" : "none";
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener("click", function () {
+                tabs.forEach(t => t.classList.remove("active"));
+                this.classList.add("active");
+
+                selectedStatus = this.dataset.status;
+                filterJobs();
+            });
+        });
+
+        searchInput.addEventListener("input", filterJobs);
+        dateFilter.addEventListener("change", filterJobs);
+
+        filterJobs();
+    });
+</script>

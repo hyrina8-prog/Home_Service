@@ -79,14 +79,50 @@
         </nav>
     }
 
+
     @if (User.IsInRole("Provider"))
     {
         <div class="menu-title">PROVIDER MENU</div>
+
         <nav class="menu">
-            <a asp-controller="ProviderDashboard" asp-action="Index" class="@Active("ProviderDashboard")"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
-            <a asp-controller="ProviderBookings" asp-action="Index" class="@Active("ProviderBookings")"><i class="fa-solid fa-calendar-check"></i><span>My Bookings</span></a>
-            <a asp-controller="ProviderAvailability" asp-action="Index" class="@Active("ProviderAvailability")"><i class="fa-solid fa-calendar-days"></i><span>My Availability</span></a>
-            <a asp-controller="LeaveRequests" asp-action="Index" class="@Active("LeaveRequests")"><i class="fa-solid fa-calendar-minus"></i><span>My Leave Requests</span></a>
+            <a asp-controller="ProviderDashboard"
+               asp-action="Index"
+               class="@Active("ProviderDashboard")">
+                <i class="fa-solid fa-house"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a asp-controller="ProviderBookings"
+               asp-action="Index"
+               class="@Active("ProviderBookings")">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span>My Jobs</span>
+            </a>
+
+            <a asp-controller="MyAvailability"
+               asp-action="Index"
+               class="@Active("MyAvailability")">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>My Availability</span>
+            </a>
+
+            <div class="menu-title">ACCOUNT</div>
+
+            <nav class="menu">
+                <a asp-controller="ProviderDashboard"
+                   asp-action="Profile"
+                   class="@Active("ProviderDashboard", "Profile")">
+                    <i class="fa-solid fa-user"></i>
+                    <span>My Profile</span>
+                </a>
+                <a asp-controller="ProviderDashboard"
+                   asp-action="Settings"
+                   class="@Active("ProviderDashboard", "Settings")">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
         </nav>
     }
+
 </aside>

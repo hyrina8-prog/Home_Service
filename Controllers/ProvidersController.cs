@@ -44,6 +44,7 @@ namespace HomeServiceBooking.Controllers
                     u.PasswordHash
                 FROM Provider p
                 INNER JOIN [Users] u ON p.UserID = u.UserID
+                WHERE u.IsActive = 1
                 ORDER BY p.ProviderID DESC";
 
             using (var command = new SqlCommand(providerSql, connection))
@@ -267,6 +268,29 @@ namespace HomeServiceBooking.Controllers
 
                     providerId = Convert.ToInt32(
                         await command.ExecuteScalarAsync());
+                }
+
+
+                // Create default weekly schedule (Monday-Friday)
+                byte[] workingDays = { 1, 2, 3, 4, 5 };
+
+                foreach (byte day in workingDays)
+                {
+                    const string scheduleSql = @"
+                    INSERT INTO ProviderAvailability
+                    (ProviderID, DayOfWeek, StartTime, EndTime, IsAvailable)
+                    VALUES
+                    (@ProviderID, @DayOfWeek, @StartTime, @EndTime, 1)";
+
+                    using var scheduleCommand = new SqlCommand(
+                        scheduleSql, connection, transaction);
+
+                    scheduleCommand.Parameters.AddWithValue("@ProviderID", providerId);
+                    scheduleCommand.Parameters.AddWithValue("@DayOfWeek", day);
+                    scheduleCommand.Parameters.AddWithValue("@StartTime", new TimeSpan(7, 0, 0));
+                    scheduleCommand.Parameters.AddWithValue("@EndTime", new TimeSpan(17, 0, 0));
+
+                    await scheduleCommand.ExecuteNonQueryAsync();
                 }
 
                 // Save ProviderSkills
@@ -738,6 +762,7 @@ namespace HomeServiceBooking.Controllers
             return View(provider);
         }
 
+
         // POST: Providers/Delete/5
         [HttpPost]
         [ActionName("Delete")]
@@ -747,167 +772,87 @@ namespace HomeServiceBooking.Controllers
             using var connection = _connectionFactory.CreateConnection();
             await connection.OpenAsync();
 
-            // Do not delete provider with booking history
-            const string assignmentSql = @"
-                SELECT COUNT(1)
-                FROM BookingAssignment
-                WHERE ProviderID = @ProviderID";
-
-            using (var command = new SqlCommand(assignmentSql, connection))
-            {
-                command.Parameters.Add("@ProviderID", SqlDbType.Int).Value = id;
-
-                if (Convert.ToInt32(await command.ExecuteScalarAsync()) > 0)
-                {
-                    TempData["Error"] =
-                        "Cannot delete this provider because they have booking assignments.";
-
-                    return RedirectToAction(nameof(Index));
-                }
-            }
-
-            using var transaction = (SqlTransaction)
-                await connection.BeginTransactionAsync();
+            using var transaction = connection.BeginTransaction();
 
             try
             {
-                // Get UserID
+                // 1. Get UserID
                 const string getUserSql = @"
-                    SELECT UserID
-                    FROM Provider
-                    WHERE ProviderID = @ProviderID";
+            SELECT UserID
+            FROM Provider
+            WHERE ProviderID = @ProviderID";
 
-                int? userId = null;
+                int userId;
 
                 using (var command = new SqlCommand(
                     getUserSql, connection, transaction))
                 {
-                    command.Parameters.Add("@ProviderID", SqlDbType.Int)
-                        .Value = id;
+                    command.Parameters.Add("@ProviderID", SqlDbType.Int).Value = id;
 
                     var result = await command.ExecuteScalarAsync();
 
-                    if (result == null || result == DBNull.Value)
+                    if (result == null)
                     {
-                        await transaction.RollbackAsync();
+                        transaction.Rollback();
                         return NotFound();
                     }
 
                     userId = Convert.ToInt32(result);
                 }
 
-                // Remove ProviderSkills
-                const string deleteSkillsSql = @"
-                    DELETE FROM ProviderSkills
-                    WHERE ProviderID = @ProviderID";
-
-                using (var command = new SqlCommand(
-                    deleteSkillsSql, connection, transaction))
+                // 2. Delete Provider-related records
+                string[] deleteQueries =
                 {
-                    command.Parameters.Add("@ProviderID", SqlDbType.Int)
-                        .Value = id;
+            "DELETE FROM ProviderAvailability WHERE ProviderID = @ProviderID",
+            "DELETE FROM ProviderLeaveRequest WHERE ProviderID = @ProviderID",
+            "DELETE FROM ProviderSkills WHERE ProviderID = @ProviderID",
+            "DELETE FROM BookingAssignment WHERE ProviderID = @ProviderID"
+        };
+
+                foreach (var sql in deleteQueries)
+                {
+                    using var command = new SqlCommand(
+                        sql, connection, transaction);
+
+                    command.Parameters.Add("@ProviderID", SqlDbType.Int).Value = id;
 
                     await command.ExecuteNonQueryAsync();
                 }
 
-                // Remove ProviderAvailability
-                const string deleteAvailabilitySql = @"
-                    DELETE FROM ProviderAvailability
-                    WHERE ProviderID = @ProviderID";
-
+                // 3. Delete Provider
                 using (var command = new SqlCommand(
-                    deleteAvailabilitySql, connection, transaction))
+                    "DELETE FROM Provider WHERE ProviderID = @ProviderID",
+                    connection, transaction))
                 {
-                    command.Parameters.Add("@ProviderID", SqlDbType.Int)
-                        .Value = id;
-
+                    command.Parameters.Add("@ProviderID", SqlDbType.Int).Value = id;
                     await command.ExecuteNonQueryAsync();
                 }
 
-                // Deactivate User account
-                const string deactivateSql = @"
-                    UPDATE [Users]
-                    SET IsActive = 0
-                    WHERE UserID = @UserID";
-
+                // 4. Deactivate the related User account
                 using (var command = new SqlCommand(
-                    deactivateSql, connection, transaction))
+                    "UPDATE [Users] SET IsActive = 0 WHERE UserID = @UserID",
+                    connection, transaction))
                 {
-                    command.Parameters.Add("@UserID", SqlDbType.Int)
-                        .Value = userId.Value;
-
+                    command.Parameters.Add("@UserID", SqlDbType.Int).Value = userId;
                     await command.ExecuteNonQueryAsync();
                 }
 
-                // Remove Provider profile
-                const string deleteProviderSql = @"
-                    DELETE FROM Provider
-                    WHERE ProviderID = @ProviderID";
+                transaction.Commit();
 
-                using (var command = new SqlCommand(
-                    deleteProviderSql, connection, transaction))
-                {
-                    command.Parameters.Add("@ProviderID", SqlDbType.Int)
-                        .Value = id;
-
-                    await command.ExecuteNonQueryAsync();
-                }
-
-                await transaction.CommitAsync();
-
-                TempData["Success"] = "Provider deleted successfully!";
+                TempData["Success"] =
+                    "Provider and related records deleted successfully!";
 
                 return RedirectToAction(nameof(Index));
             }
-            catch
+            catch (Exception)
             {
-                await transaction.RollbackAsync();
+                transaction.Rollback();
 
                 TempData["Error"] =
-                    "Unable to delete provider. Please check related records.";
+                    "Unable to delete provider. Please check related database records.";
 
                 return RedirectToAction(nameof(Index));
             }
-        }
-
-        // POST: Providers/ToggleStatus/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleStatus(int id)
-        {
-            using var connection = _connectionFactory.CreateConnection();
-            await connection.OpenAsync();
-
-            const string sql = @"
-                UPDATE Provider
-                SET Status =
-                    CASE
-                        WHEN Status = 'Available' THEN 'Unavailable'
-                        ELSE 'Available'
-                    END
-                OUTPUT INSERTED.Status
-                WHERE ProviderID = @ProviderID";
-
-            string? newStatus;
-
-            using (var command = new SqlCommand(sql, connection))
-            {
-                command.Parameters.Add("@ProviderID", SqlDbType.Int)
-                    .Value = id;
-
-                var result = await command.ExecuteScalarAsync();
-
-                newStatus = result?.ToString();
-            }
-
-            if (newStatus == null)
-                return NotFound();
-
-            TempData["Success"] = newStatus == "Available"
-                ? "Provider is now Available!"
-                : "Provider is now Unavailable!";
-
-            return RedirectToAction(nameof(Index));
         }
     }
 }

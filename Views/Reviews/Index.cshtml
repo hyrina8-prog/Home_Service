@@ -1,7 +1,7 @@
 @model IEnumerable<HomeServiceBooking.Models.Review>
 
 @{
-    Layout = null;
+    Layout = "_Layout";
     ViewData["Title"] = "Reviews Management";
 
     var reviews = Model ?? Enumerable.Empty<HomeServiceBooking.Models.Review>();
@@ -21,15 +21,7 @@
         ? negativeReviews * 100.0 / totalReviews : 0;
 }
 
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Reviews Management - HomeService</title>
 
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
     <style>
         * {
@@ -43,19 +35,17 @@
             color: #192440;
         }
 
-        
-
-        /* Topbar */
-
+       
         
 
         /* Main */
 
-        .main {
-            margin-left: 250px;
-            padding: 110px 35px 35px;
-            min-height: 100vh;
-        }
+    .main {
+        margin-left: 0;
+        padding: 35px;
+        min-height: 100vh;
+        width: 100%;
+    }
 
         .page-header {
             margin-bottom: 25px;
@@ -539,17 +529,12 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
-</head>
+    
 
-<body>
 
-    <!-- Sidebar -->
-    <partial name="_Sidebar" />
 
-    <!-- Topbar -->
 
-    <partial name="_Navbar" />
+   
 
     <!-- Main Content -->
     <main class="main">
@@ -938,5 +923,3 @@
 
     </script>
 
-</body>
-</html>

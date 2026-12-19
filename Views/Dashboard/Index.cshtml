@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Dashboard";
-    Layout = null;
+    Layout = "_Layout";
 
     int paidPayments = Convert.ToInt32(ViewBag.PaidPayments ?? 0);
     int pendingPayments = Convert.ToInt32(ViewBag.PendingPayments ?? 0);
@@ -11,16 +11,7 @@
         : 0;
 }
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>HomeService Dashboard</title>
-
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 
     <style>
         * {
@@ -1003,121 +994,11 @@
         }
 
     </style>
-    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
-</head>
 
-<body>
 
-    <div class="dashboard-layout">
 
-        <!-- SIDEBAR - SAME AS PROFILE PAGE -->
 
-        <partial name="_Sidebar" />
-
-        <!-- MAIN CONTENT -->
-        <main class="main-content">
-
-            <!-- TOP NAVBAR -->
-            <header class="topbar">
-
-                <div class="topbar-right">
-
-                    <div class="notification-wrapper">
-
-                        <button type="button"
-                                class="notification-button"
-                                id="notificationBtn"
-                                aria-label="Notifications"
-                                aria-expanded="false">
-
-                            <i class="fa-regular fa-bell"></i>
-
-                            <span class="notification-count"
-                                  id="notificationCount">0</span>
-                        </button>
-
-                        <div class="notification-panel" id="notificationPanel">
-
-                            <div class="notification-header">
-                                <strong>Notifications</strong>
-                                <span id="unreadLabel">0 Unread</span>
-                            </div>
-
-                            <div class="notification-list" id="notificationList">
-                                <div class="notification-empty">
-                                    Loading notifications...
-                                </div>
-                            </div>
-
-                            <div class="notification-footer">
-                                <a href="/Notifications/Index">
-                                    View All Notifications
-                                    <i class="fa-solid fa-arrow-right"></i>
-                                </a>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="top-admin">
-
-                        <button type="button"
-                                class="admin-dropdown-btn"
-                                id="adminDropdownBtn"
-                                aria-expanded="false"
-                                aria-controls="adminDropdown">
-
-                            <div class="admin-avatar">
-                                <i class="fa-solid fa-user"></i>
-                            </div>
-
-                            <span>Admin</span>
-
-                            <i class="fa-solid fa-chevron-down admin-arrow"></i>
-
-                        </button>
-
-                        <div class="admin-dropdown" id="adminDropdown">
-
-                            <div class="dropdown-header">
-                                <strong>Admin</strong>
-                                <small>Administrator</small>
-                            </div>
-
-                            <a href="/Dashboard/Profile">
-                                <i class="fa-regular fa-user"></i>
-                                My Profile
-                            </a>
-
-                            <a href="/Dashboard/Settings">
-                                <i class="fa-solid fa-gear"></i>
-                                Settings
-                            </a>
-
-                            <form asp-controller="Account"
-                                  asp-action="Logout"
-                                  method="post">
-
-                                @Html.AntiForgeryToken()
-
-                                <button type="submit" class="logout-link">
-                                    <i class="fa-solid fa-right-from-bracket"></i>
-                                    Logout
-                                </button>
-
-                            </form>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </header>
-
-            <!-- DASHBOARD CONTENT -->
-            <div class="content">
+<div class="content">
 
                 <div class="page-heading">
 
@@ -1128,7 +1009,10 @@
 
                     <div class="date-box">
                         <i class="fa-regular fa-calendar-days"></i>
-                        <input type="date" id="dashboardDate">
+                        <input type="date"
+                               id="dashboardDate"
+                               value="@ViewBag.SelectedDate"
+                               onchange="filterDashboardByDate(this.value)">
                     </div>
 
                 </div>
@@ -1180,6 +1064,32 @@
                         <small>Total service bookings</small>
                     </div>
 
+
+                    <!-- TODAY'S REVENUE -->
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <div class="summary-icon">
+                                <i class="fa-solid fa-calendar-day"></i>
+                            </div>
+                            <h4>Today's Revenue</h4>
+                        </div>
+                        <h2>$@Convert.ToDecimal(ViewBag.TodayRevenue ?? 0m).ToString("N2")</h2>
+                        <small>Total paid revenue today</small>
+                    </div>
+
+                    <!-- THIS MONTH'S REVENUE -->
+                    <div class="summary-card">
+                        <div class="summary-top">
+                            <div class="summary-icon">
+                                <i class="fa-solid fa-calendar-days"></i>
+                            </div>
+                            <h4>This Month</h4>
+                        </div>
+                        <h2>$@Convert.ToDecimal(ViewBag.MonthRevenue ?? 0m).ToString("N2")</h2>
+                        <small>Total paid revenue this month</small>
+                    </div>
+
+                    <!-- TOTAL REVENUE -->
                     <div class="summary-card">
                         <div class="summary-top">
                             <div class="summary-icon">
@@ -1187,9 +1097,10 @@
                             </div>
                             <h4>Total Revenue</h4>
                         </div>
-                        <h2>@ViewBag.TotalRevenue.ToString("N2")</h2>
+                        <h2>$@Convert.ToDecimal(ViewBag.TotalRevenue ?? 0m).ToString("N2")</h2>
                         <small>Total paid revenue</small>
                     </div>
+
 
                 </div>
 
@@ -1364,11 +1275,22 @@
                                                     </small>
                                                 </td>
 
+
                                                 <td>
-                                                    <span class="status-badge">
-                                                        @booking.Status
-                                                    </span>
+                                                    <div style="display:flex; flex-direction:column; gap:8px;">
+                                                        @foreach (var bs in booking.BookingServices)
+                                                        {
+                                                            var serviceStatus = bs.BookingAssignments
+                                                            .OrderByDescending(a => a.AssignedAt)
+                                                            .FirstOrDefault()?.Status ?? booking.Status;
+
+                                                            <span class="status-badge">
+                                                                @serviceStatus
+                                                            </span>
+                                                        }
+                                                    </div>
                                                 </td>
+
                                             </tr>
                                         }
                                     </tbody>
@@ -1516,190 +1438,29 @@
 
             </div>
 
-        </main>
-
-    </div>
+       
 
     <!-- JAVASCRIPT -->
     <script>
 
-        // ADMIN DROPDOWN
-        const adminDropdownBtn =
-            document.getElementById("adminDropdownBtn");
+        
 
-        const adminDropdown =
-            document.getElementById("adminDropdown");
-
-        adminDropdownBtn.addEventListener("click", function (event) {
-
-            event.stopPropagation();
-
-            const isOpen =
-                adminDropdown.classList.toggle("show");
-
-            adminDropdownBtn.classList.toggle("open", isOpen);
-
-            adminDropdownBtn.setAttribute(
-                "aria-expanded",
-                isOpen.toString()
-            );
-
-        });
-
-                // NOTIFICATION DROPDOWN
-        const notificationBtn = document.getElementById("notificationBtn");
-        const notificationPanel = document.getElementById("notificationPanel");
-        const notificationList = document.getElementById("notificationList");
-        const notificationCount = document.getElementById("notificationCount");
-        const unreadLabel = document.getElementById("unreadLabel");
-
-        async function loadNotifications() {
-            try {
-                const response = await fetch("/Notifications/Recent");
-
-                if (!response.ok) {
-                    throw new Error("Failed to load notifications");
-                }
-
-                const data = await response.json();
-
-                notificationList.innerHTML = "";
-
-                const unread = data.unreadCount || 0;
-
-                notificationCount.textContent = unread > 9 ? "9+" : unread;
-                notificationCount.style.display =
-                    unread > 0 ? "flex" : "none";
-
-                unreadLabel.textContent = unread + " Unread";
-
-                if (!data.notifications || data.notifications.length === 0) {
-                    notificationList.innerHTML = `
-                        <div class="notification-empty">
-                            <i class="fa-regular fa-bell-slash"></i>
-                            <p>No notifications yet.</p>
-                        </div>`;
-                    return;
-                }
-
-                data.notifications.forEach(item => {
-                    const notification = document.createElement("div");
-
-                    notification.className =
-                        "notification-item" + (item.isRead ? "" : " unread");
-
-                    const icon = document.createElement("i");
-                    icon.className = "fa-regular fa-bell";
-
-                    const content = document.createElement("div");
-
-                    const title = document.createElement("strong");
-                    title.textContent = item.title;
-
-                    const message = document.createElement("p");
-                    message.textContent = item.message;
-
-                    const date = document.createElement("small");
-                    date.textContent =
-                        new Date(item.createdAt).toLocaleString();
-
-                    content.append(title, message, date);
-                    notification.append(icon, content);
-
-                    notificationList.appendChild(notification);
-                });
-
-            } catch (error) {
-                notificationList.innerHTML = `
-                    <div class="notification-empty">
-                        Unable to load notifications.
-                    </div>`;
-                console.error(error);
-            }
-        }
-
-        notificationBtn.addEventListener("click", function (event) {
-            event.stopPropagation();
-
-            const isOpen = notificationPanel.classList.toggle("show");
-
-            notificationBtn.setAttribute("aria-expanded", isOpen);
-
-            if (isOpen) {
-                loadNotifications();
-            }
-        });
-
-        document.addEventListener("click", function (event) {
-            if (!notificationPanel.contains(event.target) &&
-                !notificationBtn.contains(event.target)) {
-
-                notificationPanel.classList.remove("show");
-                notificationBtn.setAttribute("aria-expanded", "false");
-            }
-        });
-
-        loadNotifications();
-
-        // CLOSE DROPDOWN WHEN CLICKING OUTSIDE
-        document.addEventListener("click", function (event) {
-
-            if (!adminDropdown.contains(event.target) &&
-                !adminDropdownBtn.contains(event.target)) {
-
-                adminDropdown.classList.remove("show");
-                adminDropdownBtn.classList.remove("open");
-
-                adminDropdownBtn.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
-
-            }
-
-        });
-
-        // CLOSE DROPDOWN WITH ESCAPE
-        document.addEventListener("keydown", function (event) {
-
-            if (event.key === "Escape") {
-
-                adminDropdown.classList.remove("show");
-                adminDropdownBtn.classList.remove("open");
-
-                adminDropdownBtn.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
-
-            }
-
-        });
-
-        // SET TODAY'S DATE
-        const dashboardDate =
-            document.getElementById("dashboardDate");
+                // SET SELECTED DATE FROM SERVER
+        const dashboardDate = document.getElementById("dashboardDate");
 
         if (dashboardDate) {
+            dashboardDate.value = "@ViewBag.SelectedDate";
 
-            const today = new Date();
+            dashboardDate.addEventListener("change", function () {
+                if (!this.value) return;
 
-            const year = today.getFullYear();
-
-            const month = String(
-                today.getMonth() + 1
-            ).padStart(2, "0");
-
-            const day = String(
-                today.getDate()
-            ).padStart(2, "0");
-
-            dashboardDate.value =
-                `${year}-${month}-${day}`;
-
+                window.location.href =
+                    `/Dashboard?selectedDate=${encodeURIComponent(this.value)}`;
+            });
         }
+
+               
 
     </script>
 
-</body>
-</html>
+

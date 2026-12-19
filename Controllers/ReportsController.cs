@@ -39,6 +39,7 @@ namespace HomeServiceBooking.Controllers
 
             // Get BookingServices with Booking and Service
             const string bookingSql = @"
+                
                 SELECT
                     bs.BookingServiceID,
                     bs.BookingID,
@@ -51,21 +52,37 @@ namespace HomeServiceBooking.Controllers
                     b.ScheduledTime,
                     b.Address,
                     b.Notes,
-                    b.Status,
+
+                    COALESCE(latest.Status, b.Status) AS Status,
 
                     s.ServiceName,
                     s.Description AS ServiceDescription,
                     s.Price AS ServicePrice,
                     s.EstimatedDurationMinutes,
                     s.IsActive
+
                 FROM BookingService bs
                 INNER JOIN Booking b
                     ON bs.BookingID = b.BookingID
                 INNER JOIN Service s
                     ON bs.ServiceID = s.ServiceID
+
+                OUTER APPLY
+                (
+                    SELECT TOP 1
+                        ba.Status
+                    FROM BookingAssignment ba
+                    WHERE ba.BookingServiceID = bs.BookingServiceID
+                    ORDER BY
+                        ba.AssignedAt DESC,
+                        ba.AssignmentID DESC
+                ) latest
+
                 WHERE b.ScheduledDate >= @StartDate
                     AND b.ScheduledDate < @EndDate
+
                 ORDER BY b.ScheduledDate DESC";
+
 
             using (var command = new SqlCommand(bookingSql, connection))
             {
@@ -170,20 +187,30 @@ namespace HomeServiceBooking.Controllers
                 .Count();
 
             ViewBag.CompletedBookings = bookingServices
-                .Where(bs => bs.Booking != null &&
-                    string.Equals(
-                        bs.Booking.Status,
-                        "Completed",
-                        StringComparison.OrdinalIgnoreCase))
-                .Select(bs => bs.BookingID)
-                .Distinct()
-                .Count();
+            .Where(bs => bs.Booking != null &&
+            new[] { "Completed", "Completed (Unpaid)" }
+            .Contains(bs.Booking.Status, StringComparer.OrdinalIgnoreCase))
+            .Select(bs => bs.BookingID)
+            .Distinct()
+            .Count();
 
-            ViewBag.TotalRevenue = totalRevenue;
+ViewBag.TotalRevenue = totalRevenue;
 
             ViewBag.AvailableProviders = availableProviders;
 
             ViewBag.BookingServices = bookingServices;
+
+            System.Diagnostics.Debug.WriteLine("===== REPORT DEBUG =====");
+
+            foreach (var bs in bookingServices)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"BookingID: {bs.BookingID}, " +
+                    $"ServiceID: {bs.ServiceID}, " +
+                    $"Status: {bs.Booking?.Status}");
+            }
+
+            System.Diagnostics.Debug.WriteLine("========================");
 
             return View(bookingServices);
         }

@@ -13,7 +13,10 @@ namespace HomeServiceBooking.Models
         [Required]
         public int BookingID { get; set; }
 
+        public int? BookingServiceID { get; set; }
+
         [Required]
+        [Range(1, 5)]
         public int Rating { get; set; }
 
         [StringLength(1000)]
@@ -23,5 +26,8 @@ namespace HomeServiceBooking.Models
 
         [ForeignKey(nameof(BookingID))]
         public Booking? Booking { get; set; }
+
+        [ForeignKey(nameof(BookingServiceID))]
+        public BookingService? BookingService { get; set; }
     }
 }

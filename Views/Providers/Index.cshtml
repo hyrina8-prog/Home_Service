@@ -3,18 +3,10 @@
 
 @{
     ViewData["Title"] = "Providers Management";
-    Layout = null;
+    Layout = "_Layout";
 }
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Providers Management - HomeService</title>
 
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <style>
         * {
@@ -29,12 +21,14 @@
             color: #1d2745;
         }
 
-        
 
-        .main {
-            margin-left: 250px;
-            min-height: 100vh;
-        }
+
+    .main {
+        margin-left: 0;
+        padding: 35px;
+        min-height: 100vh;
+        width: 100%;
+    }
 
         .topbar {
             height: 85px;
@@ -745,75 +739,12 @@
         }
 
     </style>
-    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
-</head>
-
-<body>
-
-    <!-- SIDEBAR -->
-
-    <partial name="_Sidebar" />
+    
 
     <!-- MAIN -->
 
     <main class="main">
 
-        <!-- TOPBAR -->
-
-        <header class="topbar">
-
-            <div class="notification">
-                <i class="fa-regular fa-bell"></i>
-            </div>
-
-            <div class="admin-menu">
-
-                <button type="button"
-                        class="admin"
-                        id="adminButton">
-
-                    <div class="admin-avatar">
-                        <i class="fa-solid fa-user"></i>
-                    </div>
-
-                    <span>Admin</span>
-
-                    <i class="fa-solid fa-chevron-down"></i>
-
-                </button>
-
-                <div class="dropdown" id="adminDropdown">
-
-                    <a href="/Dashboard/Profile">
-                        <i class="fa-regular fa-user"></i>
-                        My Profile
-                    </a>
-
-                    <a href="/Dashboard/Settings">
-                        <i class="fa-solid fa-gear"></i>
-                        Settings
-                    </a>
-
-                    <form asp-controller="Account"
-                          asp-action="Logout"
-                          method="post">
-
-                        @Html.AntiForgeryToken()
-
-                        <button type="submit" class="logout">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            Logout
-                        </button>
-
-                    </form>
-
-                </div>
-
-            </div>
-
-        </header>
-
-        <!-- CONTENT -->
 
         <div class="content">
 
@@ -914,7 +845,7 @@
                                 <th>STATUS</th>
                                 <th>JOINED DATE</th>
                                 <th>STATUS ACTION</th>
-                                <th>ACTION</th>
+                               
                                 
                             </tr>
                         </thead>
@@ -1004,54 +935,30 @@
                                     </td>
 
                                     <!-- Action -->
-                                    <td>
-                                       <form asp-controller="Providers"
-                                          asp-action="DeleteConfirmed"
-                                          asp-route-id="@provider.Provider.ProviderID"
-                                          method="post"
-                                          class="delete-form"
-                                          onsubmit="return confirm('Are you sure you want to delete this provider? This action cannot be undone.');">
-
-                                            @Html.AntiForgeryToken()
-
-                                            <button type="submit"
-                                                    class="status-action-btn @(provider.Provider.Status == "Available" ? "deactivate-btn" : "activate-btn")">
-
-                                                @if (provider.Provider.Status == "Available")
-                                                {
-                                                    <i class="fa-solid fa-ban"></i>
-                                                    <span>Set Unavailable</span>
-                                                }
-                                                else
-                                                {
-                                                    <i class="fa-solid fa-check"></i>
-                                                    <span>Set Available</span>
-                                                }
-
-                                            </button>
-                                        </form>
-                                    </td>
+                                    
 
                                     <td>
                                         <div class="provider-actions">
 
                                             <!-- EDIT -->
-                                            
+
+
                                             <button type="button"
-                                                    class="edit-provider-btn"
+                                                    class="edit-provider-btn edit-btn"
                                                     data-id="@provider.Provider.ProviderID">
                                                 <i class="fa-solid fa-pen-to-square"></i>
                                                 Edit
                                             </button>
 
 
+
                                             <!-- DELETE: POST directly after confirmation -->
                                             <form asp-controller="Providers"
-                                                 asp-action="DeleteConfirmed"
+                                                  asp-action="Delete"
                                                   asp-route-id="@provider.Provider.ProviderID"
                                                   method="post"
                                                   class="delete-form"
-                                                  onsubmit="return confirm('Are you sure you want to delete this provider? This action cannot be undone.');">
+                                                  onsubmit="return confirm('Are you sure you want to delete this provider?');">
 
                                                 @Html.AntiForgeryToken()
 
@@ -1276,5 +1183,3 @@
 </script>
 
 
-</body>
-</html>

@@ -101,8 +101,7 @@ namespace HomeServiceBooking.Controllers
 
                 ORDER BY b.ScheduledDate DESC, b.ScheduledTime ASC";
 
-            // Dictionary prevents duplicate BookingService objects
-            // when one service has multiple assignments.
+            
             var bookingServiceDictionary =
                 new Dictionary<int, BookingService>();
 
@@ -354,5 +353,11 @@ namespace HomeServiceBooking.Controllers
 
             return View(bookingServices);
         }
+
+
+
+        
+
+
     }
 }

@@ -532,9 +532,11 @@
                                 var serviceNames = payment.Booking?.BookingServices?.Any() == true
                                 ? string.Join(", ", payment.Booking.BookingServices.Select(bs => "Service #" + bs.ServiceID))
                                 : "—";
-                                var searchable = $"PAY{payment.PaymentID} Booking {payment.BookingID} {customer} {serviceNames} {payment.PaymentStatus} {payment.PaymentMethod}".ToLowerInvariant();
+                                var searchable = $"PAY-{payment.PaymentID:D6} Booking {payment.BookingID} {customer} {serviceNames} {payment.PaymentStatus} {payment.PaymentMethod}".ToLowerInvariant();
                                 <tr data-search="@searchable" data-status="@statusClass">
-                                    <td class="payment-id">#PAY@payment.PaymentID</td>
+                                    <td class="payment-id">
+                                        #PAY-@payment.PaymentID.ToString("D6")
+                                    </td>
                                     <td><a class="booking-link" href="/Bookings/Details/@payment.BookingID">#BK-@payment.BookingID</a></td>
                                     <td class="customer-cell"><strong>@customer</strong><small>Customer</small></td>
                                     <td>@serviceNames</td>

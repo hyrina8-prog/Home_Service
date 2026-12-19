@@ -337,27 +337,29 @@ namespace HomeServiceBooking.Controllers
                 }
             }
 
-            // 3. Get Available Providers
-            var providers = new List<Provider>();
+            // 3. Get available providers grouped by the category they are skilled in.
+            // Only providers with a matching ProviderSkills.CategoryID are offered for a service.
+            var eligibleProvidersByCategory = new Dictionary<int, List<Provider>>();
 
             string providerSql = @"
-                SELECT
+                SELECT DISTINCT
+                    ps.CategoryID,
                     p.ProviderID,
                     p.UserID,
                     p.Description,
                     p.Status,
-
                     u.FullName,
                     u.Email,
                     u.Phone,
                     u.Role,
                     u.IsActive,
                     u.CreatedAt
-
-                FROM Provider p
-                INNER JOIN [Users] u
-                    ON p.UserID = u.UserID
-                WHERE p.Status = @Status";
+                FROM ProviderSkills ps
+                INNER JOIN Provider p ON p.ProviderID = ps.ProviderID
+                INNER JOIN [Users] u ON u.UserID = p.UserID
+                WHERE p.Status = @Status
+                  AND u.IsActive = 1
+                ORDER BY ps.CategoryID, u.FullName";
 
             using (var command = new SqlCommand(providerSql, connection))
             {
@@ -367,170 +369,141 @@ namespace HomeServiceBooking.Controllers
                 {
                     while (await reader.ReadAsync())
                     {
-                        providers.Add(new Provider
-                        {
-                            ProviderID = reader.GetInt32(
-                                reader.GetOrdinal("ProviderID")),
-                            UserID = reader.GetInt32(
-                                reader.GetOrdinal("UserID")),
-                            Description = reader.IsDBNull(
-                                reader.GetOrdinal("Description"))
-                                ? null
-                                : reader.GetString(
-                                    reader.GetOrdinal("Description")),
-                            Status = reader.GetString(
-                                reader.GetOrdinal("Status")),
+                        int categoryId = reader.GetInt32(reader.GetOrdinal("CategoryID"));
 
+                        if (!eligibleProvidersByCategory.TryGetValue(categoryId, out var categoryProviders))
+                        {
+                            categoryProviders = new List<Provider>();
+                            eligibleProvidersByCategory[categoryId] = categoryProviders;
+                        }
+
+                        categoryProviders.Add(new Provider
+                        {
+                            ProviderID = reader.GetInt32(reader.GetOrdinal("ProviderID")),
+                            UserID = reader.GetInt32(reader.GetOrdinal("UserID")),
+                            Description = reader.IsDBNull(reader.GetOrdinal("Description"))
+                                ? null : reader.GetString(reader.GetOrdinal("Description")),
+                            Status = reader.GetString(reader.GetOrdinal("Status")),
                             User = new User
                             {
-                                UserID = reader.GetInt32(
-                                    reader.GetOrdinal("UserID")),
-                                FullName = reader.GetString(
-                                    reader.GetOrdinal("FullName")),
-                                Email = reader.GetString(
-                                    reader.GetOrdinal("Email")),
-                                Phone = reader.IsDBNull(
-                                    reader.GetOrdinal("Phone"))
-                                    ? null
-                                    : reader.GetString(
-                                        reader.GetOrdinal("Phone")),
-                                Role = reader.GetString(
-                                    reader.GetOrdinal("Role")),
-                                IsActive = reader.GetBoolean(
-                                    reader.GetOrdinal("IsActive")),
-                                CreatedAt = reader.GetDateTime(
-                                    reader.GetOrdinal("CreatedAt"))
+                                UserID = reader.GetInt32(reader.GetOrdinal("UserID")),
+                                FullName = reader.GetString(reader.GetOrdinal("FullName")),
+                                Email = reader.GetString(reader.GetOrdinal("Email")),
+                                Phone = reader.IsDBNull(reader.GetOrdinal("Phone"))
+                                    ? null : reader.GetString(reader.GetOrdinal("Phone")),
+                                Role = reader.GetString(reader.GetOrdinal("Role")),
+                                IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
+                                CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
                             }
                         });
                     }
                 }
             }
 
-            ViewBag.Providers = providers;
+            ViewBag.EligibleProvidersByCategory = eligibleProvidersByCategory;
+            ViewBag.AvailableProviderCount = eligibleProvidersByCategory.Values
+                .SelectMany(list => list)
+                .Select(provider => provider.ProviderID)
+                .Distinct()
+                .Count();
 
             return View(bookingServices);
         }
 
-        // Assign a provider to a booking service
+        // Add one or more eligible providers to a booking service.
+        // Existing assignments are preserved; duplicate pairs are skipped by the database constraint.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Assign(
-            int bookingServiceID,
-            int providerID)
+        public async Task<IActionResult> Assign(int bookingServiceID, List<int> providerIDs)
         {
+            providerIDs = providerIDs?.Where(id => id > 0).Distinct().ToList() ?? new List<int>();
+
+            if (providerIDs.Count == 0)
+            {
+                TempData["Error"] = "Please select at least one team member.";
+                return RedirectToAction(nameof(Index));
+            }
+
             using var connection = _factory.CreateConnection();
             await connection.OpenAsync();
-
-            using var transaction = (SqlTransaction)
-                await connection.BeginTransactionAsync();
+            using var transaction = (SqlTransaction)await connection.BeginTransactionAsync();
 
             try
             {
-                // Check BookingService
-                string bookingSql = @"
-                    SELECT COUNT(1)
-                    FROM BookingService
-                    WHERE BookingServiceID = @BookingServiceID";
+                // Find the category belonging to this booking service.
+                int categoryId;
+                string categorySql = @"
+                    SELECT s.CategoryID
+                    FROM BookingService bs
+                    INNER JOIN [Service] s ON s.ServiceID = bs.ServiceID
+                    WHERE bs.BookingServiceID = @BookingServiceID";
 
-                using (var command = new SqlCommand(
-                    bookingSql, connection, transaction))
+                using (var command = new SqlCommand(categorySql, connection, transaction))
                 {
-                    command.Parameters.AddWithValue(
-                        "@BookingServiceID", bookingServiceID);
-
-                    int exists = Convert.ToInt32(
-                        await command.ExecuteScalarAsync());
-
-                    if (exists == 0)
+                    command.Parameters.AddWithValue("@BookingServiceID", bookingServiceID);
+                    object? result = await command.ExecuteScalarAsync();
+                    if (result == null || result == DBNull.Value)
                     {
                         await transaction.RollbackAsync();
                         return NotFound();
                     }
+                    categoryId = Convert.ToInt32(result);
                 }
 
-                // Check Provider availability
-                string providerSql = @"
-                    SELECT COUNT(1)
-                    FROM Provider
-                    WHERE ProviderID = @ProviderID
-                    AND Status = @Status";
-
-                using (var command = new SqlCommand(
-                    providerSql, connection, transaction))
+                // Verify every selected provider is Available and has this service category skill.
+                foreach (int providerId in providerIDs)
                 {
-                    command.Parameters.AddWithValue("@ProviderID", providerID);
-                    command.Parameters.AddWithValue("@Status", "Available");
+                    string eligibilitySql = @"
+                        SELECT COUNT(1)
+                        FROM Provider p
+                        INNER JOIN ProviderSkills ps ON ps.ProviderID = p.ProviderID
+                        INNER JOIN [Users] u ON u.UserID = p.UserID
+                        WHERE p.ProviderID = @ProviderID
+                          AND p.Status = 'Available'
+                          AND u.IsActive = 1
+                          AND ps.CategoryID = @CategoryID";
 
-                    int exists = Convert.ToInt32(
-                        await command.ExecuteScalarAsync());
+                    using var eligibilityCommand = new SqlCommand(eligibilitySql, connection, transaction);
+                    eligibilityCommand.Parameters.AddWithValue("@ProviderID", providerId);
+                    eligibilityCommand.Parameters.AddWithValue("@CategoryID", categoryId);
 
-                    if (exists == 0)
+                    int eligible = Convert.ToInt32(await eligibilityCommand.ExecuteScalarAsync());
+                    if (eligible == 0)
                     {
                         await transaction.RollbackAsync();
-
-                        TempData["Error"] =
-                            "Selected provider is not available.";
-
+                        TempData["Error"] = "One or more selected providers are unavailable or do not have the required category skill.";
                         return RedirectToAction(nameof(Index));
                     }
                 }
 
-                // Insert or Update BookingAssignment
-                string assignmentSql = @"
-                    IF EXISTS (
+                // Insert only missing provider assignments. Keep current team members and their progress.
+                const string insertSql = @"
+                    IF NOT EXISTS (
                         SELECT 1
                         FROM BookingAssignment
                         WHERE BookingServiceID = @BookingServiceID
+                          AND ProviderID = @ProviderID
                     )
                     BEGIN
-                        UPDATE BookingAssignment
-                        SET
-                            ProviderID = @ProviderID,
-                            AssignedAt = @AssignedAt,
-                            Status = @AssignmentStatus,
-                            ConfirmedAt = NULL
-                        WHERE BookingServiceID = @BookingServiceID
-                    END
-                    ELSE
-                    BEGIN
                         INSERT INTO BookingAssignment
-                        (
-                            BookingServiceID,
-                            ProviderID,
-                            AssignedAt,
-                            Status
-                        )
+                            (BookingServiceID, ProviderID, AssignedAt, Status)
                         VALUES
-                        (
-                            @BookingServiceID,
-                            @ProviderID,
-                            @AssignedAt,
-                            @AssignmentStatus
-                        )
+                            (@BookingServiceID, @ProviderID, SYSDATETIME(), 'Assigned');
                     END";
 
-                using (var command = new SqlCommand(
-                    assignmentSql, connection, transaction))
+                int addedCount = 0;
+                foreach (int providerId in providerIDs)
                 {
-                    command.Parameters.AddWithValue(
-                        "@BookingServiceID", bookingServiceID);
-
-                    command.Parameters.AddWithValue(
-                        "@ProviderID", providerID);
-
-                    command.Parameters.AddWithValue(
-                        "@AssignedAt", DateTime.Now);
-
-                    command.Parameters.AddWithValue(
-                        "@AssignmentStatus", "Assigned");
-
-                    await command.ExecuteNonQueryAsync();
+                    using var insertCommand = new SqlCommand(insertSql, connection, transaction);
+                    insertCommand.Parameters.AddWithValue("@BookingServiceID", bookingServiceID);
+                    insertCommand.Parameters.AddWithValue("@ProviderID", providerId);
+                    addedCount += await insertCommand.ExecuteNonQueryAsync();
                 }
 
                 await transaction.CommitAsync();
-
-                TempData["Success"] =
-                    "Provider assigned successfully.";
+                TempData["Success"] = addedCount > 0
+                    ? $"{addedCount} team member(s) assigned successfully."
+                    : "The selected team members were already assigned.";
 
                 return RedirectToAction(nameof(Index));
             }
