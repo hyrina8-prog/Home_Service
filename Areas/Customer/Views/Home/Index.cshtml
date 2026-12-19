@@ -1,0 +1,106 @@
+@model HomeService.Frontend.Models.HomePageViewModel
+
+@{
+    ViewData["Title"] = "Home";
+}
+
+<section class="hero">
+    <div class="hero-banner">
+        <img src="~/images/Homepage_hero.png" alt="Professional home services" />
+        <div class="hero-banner-actions">
+            <a class="btn btn-primary" asp-controller="Services" asp-action="Index">Book Now</a>
+            <a class="btn btn-light" asp-controller="Services" asp-action="Index">View Services →</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading">
+            <span class="eyebrow">WHAT WE OFFER</span>
+            <h2>Services for every corner of your home</h2>
+            <p>Choose from the categories currently offered by HomeService.</p>
+        </div>
+
+        @if (Model.Categories.Count > 0)
+        {
+            <div class="category-grid">
+                @foreach (var category in Model.Categories)
+                {
+                    <a class="category-card" asp-controller="Services" asp-action="Index"
+                       asp-route-category="@category.Name">
+                        @if (!string.IsNullOrWhiteSpace(category.ImagePath))
+                        {
+                            <img src="@category.ImagePath" alt="@category.Name" />
+                        }
+                        else
+                        {
+                            <img src="~/images/Category_Hero.png" alt="@category.Name" />
+                        }
+                        <span>@category.Name</span>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">No active categories are available right now.</div>
+        }
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="container">
+        <div class="section-heading">
+            <span class="eyebrow">HOW IT WORKS</span>
+            <h2>Get your service in 3 simple steps</h2>
+            <p>From choosing a service to getting the job done.</p>
+        </div>
+        <div class="steps-grid">
+            <div class="step"><b>01</b><h3>Choose a service</h3><p>Browse available services and select the one you need.</p></div>
+            <div class="step"><b>02</b><h3>Pick date &amp; time</h3><p>Select a convenient date and time for your booking.</p></div>
+            <div class="step"><b>03</b><h3>Get it done</h3><p>Your booking will be handled by the HomeService team.</p></div>
+        </div>
+        <div class="center">
+            <a class="text-link" asp-controller="Home" asp-action="HowItWorks">Learn more about the process →</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading split-heading">
+            <div>
+                <span class="eyebrow">POPULAR SERVICES</span>
+                <h2>Most booked services</h2>
+                <p>Based on booking activity in the system.</p>
+            </div>
+            <a class="text-link" asp-controller="Services" asp-action="Index">View all services →</a>
+        </div>
+
+        @if (Model.FeaturedServices.Count > 0)
+        {
+            <div class="service-grid">
+                @foreach (var service in Model.FeaturedServices)
+                {
+                    <partial name="_ServiceCard" model="service" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">No active services are available right now.</div>
+        }
+    </div>
+</section>
+
+<section class="cta-band">
+    <div class="container cta-inner">
+        <div>
+            <span class="eyebrow">JOIN OUR PROFESSIONAL TEAM</span>
+            <h2>Are you a skilled technician?</h2>
+            <p>Contact HomeService to learn about provider opportunities.</p>
+        </div>
+        <a class="btn btn-dark" asp-controller="Contact" asp-action="Index">Contact us</a>
+    </div>
+</section>

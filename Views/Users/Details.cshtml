@@ -1,0 +1,359 @@
+```cshtml
+@model HomeServiceBooking.Models.User
+
+@{
+    ViewData["Title"] = "User Details";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6fa;
+            color: #1d2745;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background: #192440;
+            color: white;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 28px 18px;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: bold;
+            color: #e3bd60;
+            margin: 5px 12px 45px;
+        }
+
+        .menu-title {
+            font-size: 11px;
+            color: #929bb0;
+            margin: 25px 12px 12px;
+            letter-spacing: 1px;
+        }
+
+        .menu a {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 15px;
+            margin-bottom: 7px;
+            color: #c7cede;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+            .menu a:hover,
+            .menu a.active {
+                background: #293653;
+                color: #e3bd60;
+            }
+
+            .menu a i {
+                width: 20px;
+                text-align: center;
+            }
+
+        .main {
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+
+        
+
+        .content {
+            padding: 35px 40px;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+            .page-header h1 {
+                font-size: 27px;
+                margin-bottom: 8px;
+            }
+
+            .page-header p {
+                color: #9299a8;
+                font-size: 14px;
+            }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            color: #b58c2e;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 22px;
+        }
+
+        .details-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.04);
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid #edf0f4;
+            margin-bottom: 25px;
+        }
+
+        .profile-avatar {
+            width: 75px;
+            height: 75px;
+            border-radius: 50%;
+            background: #f8edcf;
+            color: #b58c2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        .profile-header h2 {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .profile-header p {
+            color: #9299a8;
+            font-size: 13px;
+        }
+
+        .section-heading {
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .detail-item label {
+            display: block;
+            color: #9299a8;
+            font-size: 12px;
+            margin-bottom: 9px;
+        }
+
+        .detail-item p {
+            font-size: 14px;
+            font-weight: 600;
+            color: #192440;
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 7px 13px;
+            background: #eef1f7;
+            color: #394b6b;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .active-status {
+            background: #e8f7ee;
+            color: #249653;
+        }
+
+        .inactive-status {
+            background: #fdeaea;
+            color: #d64545;
+        }
+
+        @@media(max-width: 900px) {
+            .sidebar {
+                width: 75px;
+                padding: 25px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+                margin: 5px 10px 45px;
+            }
+
+                .logo i {
+                    font-size: 24px;
+                }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+                padding: 15px 5px;
+            }
+
+                .menu a span {
+                    display: none;
+                }
+
+            .main {
+                margin-left: 75px;
+            }
+        }
+
+        @@media(max-width: 600px) {
+            .content {
+                padding: 25px 15px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .details-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <partial name="_Sidebar" />
+
+    <main class="main">
+
+        
+
+        <div class="content">
+
+            <a href="/Users/Index" class="back-link">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Users
+            </a>
+
+            <div class="page-header">
+                <h1>User Details</h1>
+                <p>View registered user information.</p>
+            </div>
+
+            <div class="details-card">
+
+                <div class="profile-header">
+
+                    <div class="profile-avatar">
+                        @(string.IsNullOrWhiteSpace(Model.FullName)
+                            ? "?"
+                            : Model.FullName.Substring(0, 1).ToUpper())
+                    </div>
+
+                    <div>
+                        <h2>@Model.FullName</h2>
+                        <p>@Model.Email</p>
+                    </div>
+
+                </div>
+
+                <h3 class="section-heading">Personal Information</h3>
+
+                <div class="details-grid">
+
+                    <div class="detail-item">
+                        <label>User ID</label>
+                        <p>@Model.UserID</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Full Name</label>
+                        <p>@Model.FullName</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Email Address</label>
+                        <p>@Model.Email</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Phone Number</label>
+                        <p>@(Model.Phone ?? "Not provided")</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Role</label>
+                        <p>
+                            <span class="role-badge">@Model.Role</span>
+                        </p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Account Status</label>
+                        <p>
+                            @if (Model.IsActive)
+                            {
+                                <span class="status-badge active-status">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="status-badge inactive-status">
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                    Inactive
+                                </span>
+                            }
+                        </p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Joined Date</label>
+                        <p>@Model.CreatedAt.ToString("dd MMM yyyy")</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>
+```

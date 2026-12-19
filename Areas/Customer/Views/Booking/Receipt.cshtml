@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Payment Receipt";
+}
+
+<section class="section">
+    <div class="container receipt">
+
+        <div class="receipt-head">
+            <img src="~/images/HomeService_Logo.png"
+                 alt="HomeService" />
+
+            <span class="success-mark">✓</span>
+
+            <h1>Thank you for choosing HomeService!</h1>
+
+            <p>
+                Your booking payment has been recorded in this demo.
+            </p>
+        </div>
+
+        <div class="receipt-body">
+
+            <div class="summary-line">
+                <span>Booking ID</span>
+                <strong>#101</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Service</span>
+                <strong>
+                    @(TempData["BookingService"] ?? "Deep Cleaning")
+                </strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Date</span>
+                <strong>
+                    @(TempData["BookingDate"] ?? "28 April 2026")
+                </strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Time</span>
+                <strong>
+                    @(TempData["BookingTime"] ?? "10:00 AM")
+                </strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Address</span>
+                <strong>
+                    @(TempData["BookingAddress"] ?? "123 Street 456, Phnom Penh")
+                </strong>
+            </div>
+
+            <hr />
+
+            <h3>Payment summary</h3>
+
+            <div class="summary-line">
+                <span>Service amount</span>
+                <strong>$80.00</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Service fee</span>
+                <strong>$5.00</strong>
+            </div>
+
+            <div class="summary-line total">
+                <span>Total amount</span>
+                <strong>$85.00</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Payment method</span>
+                <strong>
+                    @(TempData["PaymentMethod"] ?? "ACLEDA Mobile")
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="receipt-foot">
+            <p>
+                We appreciate your trust in HomeService.
+                We look forward to serving you again!
+            </p>
+
+            <a class="btn btn-primary"
+               asp-controller="Bookings"
+               asp-action="Index">
+                View my bookings
+            </a>
+
+            <button class="btn btn-outline"
+                    onclick="window.print()">
+                Print receipt
+            </button>
+        </div>
+
+    </div>
+</section>

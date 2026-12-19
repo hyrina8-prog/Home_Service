@@ -1,0 +1,1292 @@
+@model IEnumerable<HomeServiceBooking.Models.Service>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Services Management";
+
+    var services = Model ?? Enumerable.Empty<HomeServiceBooking.Models.Service>();
+
+    var total = services.Count();
+    var active = services.Count(s => s.IsActive);
+    var inactive = total - active;
+    var averagePrice = total == 0 ? 0 : services.Average(s => s.Price);
+
+    var categories = ViewBag.Categories
+    as List<HomeServiceBooking.Models.Category>
+    ?? new List<HomeServiceBooking.Models.Category>();
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services Management - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #192440;
+        }
+
+
+
+        /* Topbar */
+        .topbar {
+            height: 74px;
+            background: white;
+            position: fixed;
+            top: 0;
+            left: 250px;
+            right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px #00000008;
+            z-index: 10;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .notification {
+            color: #192440;
+            font-size: 19px;
+            position: relative;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 1px solid #edf0f5;
+            padding-left: 22px;
+            font-weight: bold;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            background: #e3bd60;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        /* Main */
+        .main {
+            margin-left: 250px;
+            padding: 110px 35px 35px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+            .page-header h1 {
+                margin: 0 0 8px;
+                font-size: 27px;
+            }
+
+            .page-header p {
+                color: #929bb0;
+                margin: 0;
+                font-size: 14px;
+            }
+
+        .add-btn {
+            background: #e3bd60;
+            color: #192440;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 9px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+            .add-btn:hover {
+                background: #d3aa4e;
+            }
+
+        /* Summary Cards */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000008;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .stat-card p {
+                color: #929bb0;
+                margin: 0 0 10px;
+                font-size: 13px;
+            }
+
+            .stat-card h2 {
+                margin: 0;
+                font-size: 27px;
+            }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #f7efd9;
+            color: #b8953e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+        }
+
+        /* Table */
+        .table-card {
+            background: white;
+            padding: 23px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px #00000008;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+            .table-header h3 {
+                margin: 0;
+                font-size: 17px;
+            }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            flex: 1;
+            position: relative;
+        }
+
+            .search-box i {
+                position: absolute;
+                left: 14px;
+                top: 13px;
+                color: #929bb0;
+            }
+
+        .search {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            outline: none;
+        }
+
+            .search:focus,
+            .filter-select:focus {
+                border-color: #e3bd60;
+            }
+
+        .filter-select {
+            padding: 11px 15px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            background: white;
+            color: #192440;
+            min-width: 145px;
+            outline: none;
+        }
+
+        .clear-btn {
+            padding: 11px 16px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            background: white;
+            color: #192440;
+            cursor: pointer;
+        }
+
+            .clear-btn:hover {
+                background: #f4f6fa;
+            }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th {
+            text-align: left;
+            color: #929bb0;
+            font-size: 12px;
+            padding: 15px 12px;
+            background: #f8f9fc;
+        }
+
+        td {
+            padding: 17px 12px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #fafbfe;
+        }
+
+        .service-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            color: #192440;
+        }
+
+        .service-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 9px;
+            background: #f7efd9;
+            color: #b8953e;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .category-badge {
+            display: inline-block;
+            background: #f7efd9;
+            color: #987323;
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status {
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active-status {
+            background: #e4f7ed;
+            color: #23965a;
+        }
+
+        .inactive-status {
+            background: #fdeaea;
+            color: #d64b4b;
+        }
+
+        .action-icon {
+            border: none;
+            background: transparent;
+            color: #929bb0;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+            .action-icon:hover {
+                color: #b8953e;
+            }
+
+        .empty {
+            text-align: center;
+            padding: 45px;
+            color: #929bb0;
+        }
+
+            .empty i {
+                font-size: 30px;
+                margin-bottom: 12px;
+            }
+
+        .table-footer {
+            color: #929bb0;
+            font-size: 12px;
+            margin-top: 17px;
+        }
+
+        .no-results {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            color: #929bb0;
+        }
+
+        @@media(max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media(max-width: 700px) {
+            .sidebar {
+                width: 75px;
+                padding: 20px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+                margin: 10px;
+            }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+                padding: 14px 5px;
+                font-size: 0;
+            }
+
+                .menu a i {
+                    font-size: 17px;
+                }
+
+            .topbar {
+                left: 75px;
+                padding: 0 15px;
+            }
+
+            .main {
+                margin-left: 75px;
+                padding: 100px 15px 25px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-wrap: wrap;
+            }
+
+            .search-box {
+                flex-basis: 100%;
+            }
+        }
+
+        /* Add Service Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 36, 64, .58);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .category-modal {
+            background: white;
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 30px;
+            box-shadow: 0 18px 55px rgba(0, 0, 0, .20);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 25px;
+        }
+
+            .modal-header h2 {
+                margin: 0 0 7px;
+                font-size: 22px;
+            }
+
+            .modal-header p {
+                margin: 0;
+                color: #929bb0;
+                font-size: 13px;
+            }
+
+        .modal-close {
+            border: none;
+            background: #f1f3f7;
+            color: #192440;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .modal-form-group {
+            margin-bottom: 20px;
+        }
+
+            .modal-form-group label {
+                display: block;
+                font-weight: 600;
+                font-size: 14px;
+                margin-bottom: 9px;
+            }
+
+        .modal-input,
+        .modal-textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            outline: none;
+            color: #192440;
+            font-size: 14px;
+            font-family: Arial, sans-serif;
+        }
+
+            .modal-input:focus,
+            .modal-textarea:focus {
+                border-color: #e3bd60;
+            }
+
+        .modal-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .modal-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+            .modal-checkbox input[type="checkbox"] {
+                width: 17px;
+                height: 17px;
+                accent-color: #192440;
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .modal-cancel,
+        .modal-save {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 19px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-cancel {
+            background: #eef0f5;
+            color: #192440;
+        }
+
+        .modal-save {
+            background: #e3bd60;
+            color: #192440;
+        }
+
+            .modal-save:hover {
+                background: #d3aa4e;
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .edit-service-btn {
+            border: none;
+            background: transparent;
+            color: #b8953e;
+            font-size: 17px;
+            cursor: pointer;
+            padding: 7px 9px;
+            border-radius: 7px;
+        }
+
+            .edit-service-btn:hover {
+                background: #f7efd9;
+                color: #987323;
+            }
+
+        .delete-service-btn {
+            border: none;
+            background: transparent;
+            color: #dc3545;
+            font-size: 17px;
+            cursor: pointer;
+            padding: 7px 9px;
+            border-radius: 7px;
+            margin-left: 5px;
+            transition: .2s;
+        }
+
+            .delete-service-btn:hover {
+                background: #fdeaea;
+                color: #bb2d3b;
+            }
+    </style>
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <partial name="_Sidebar" />
+
+    <!-- Topbar -->
+    <header class="topbar">
+
+        <div class="topbar-right">
+
+            <div class="notification">
+                <i class="fa-regular fa-bell"></i>
+            </div>
+
+            <div class="admin-profile">
+                <div class="avatar">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+
+                <span>Admin</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+
+        </div>
+
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <div class="page-header">
+            <div>
+                <h1>Services</h1>
+                <p>Manage all services in the system. You can view and manage your home services.</p>
+            </div>
+
+            <button type="button" class="add-btn" id="openServiceModal">
+                <i class="fa-solid fa-plus"></i> Add Service
+            </button>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="stats">
+
+            <div class="stat-card">
+                <div>
+                    <p>Total Services</p>
+                    <h2>@total</h2>
+                </div>
+
+                <div class="stat-icon">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div>
+                    <p>Active Services</p>
+                    <h2>@active</h2>
+                </div>
+
+                <div class="stat-icon">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div>
+                    <p>Inactive Services</p>
+                    <h2>@inactive</h2>
+                </div>
+
+                <div class="stat-icon">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div>
+                    <p>Average Price</p>
+                    <h2>$@averagePrice.ToString("N2")</h2>
+                </div>
+
+                <div class="stat-icon">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Services Table -->
+        <div class="table-card">
+
+            <div class="table-header">
+                <h3>All Services</h3>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="filters">
+
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    <input type="text"
+                           id="searchInput"
+                           class="search"
+                           placeholder="Search service by name or keyword..." />
+                </div>
+
+                <select id="categoryFilter" class="filter-select">
+                    <option value="all">All Categories</option>
+
+                    @foreach (var category in categories)
+                    {
+                        <option value="@category.CategoryName.ToLower()">
+                            @category.CategoryName
+                        </option>
+                    }
+                </select>
+
+                <select id="statusFilter" class="filter-select">
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+
+                <button type="button" id="clearBtn" class="clear-btn">
+                    <i class="fa-solid fa-rotate-left"></i> Clear
+                </button>
+
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>SERVICE NAME</th>
+                            <th>CATEGORY</th>
+                            <th>DURATION</th>
+                            <th>PRICE</th>
+                            <th>STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="serviceTable">
+
+                        @if (services.Any())
+                        {
+                            @foreach (var service in services)
+                            {
+                                <tr class="service-row"
+                                    data-name="@service.ServiceName.ToLower()"
+                                    data-description="@(service.Description?.ToLower() ?? "")"
+                                    data-category="@(service.Category?.CategoryName.ToLower() ?? "")"
+                                    data-status="@(service.IsActive ? "active" : "inactive")">
+
+                                    <td>
+                                        <div class="service-name">
+                                            @if (!string.IsNullOrWhiteSpace(service.ImagePath))
+                                            {
+                                                <img src="@service.ImagePath" alt="@service.ServiceName" style="width:42px;height:42px;object-fit:cover;border-radius:9px;" />
+                                            }
+                                            else
+                                            {
+                                                <span class="service-icon"><i class="fa-solid fa-house"></i></span>
+                                            }
+
+                                            @service.ServiceName
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <span class="category-badge">
+                                            @(service.Category?.CategoryName ?? "Unknown")
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @(service.EstimatedDurationMinutes.HasValue
+                                            ? (service.EstimatedDurationMinutes.Value / 60.0).ToString("0.##") + " hours"
+                                            : "Not specified")
+                                    </td>
+
+                                    <td>
+                                        <strong>$@service.Price.ToString("N2")</strong>
+                                    </td>
+
+                                    <td>
+                                        @if (service.IsActive)
+                                        {
+                                            <span class="status active-status">
+                                                <i class="fa-solid fa-circle"></i>
+                                                Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status inactive-status">
+                                                <i class="fa-solid fa-circle"></i>
+                                                Inactive
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <button type="button"
+                                                class="edit-service-btn"
+                                                title="Edit Service"
+                                                data-id="@service.ServiceID"
+                                                data-name="@service.ServiceName"
+                                                data-category="@service.CategoryID"
+                                                data-description="@service.Description"
+                                                data-price="@service.Price"
+                                                data-duration="@service.EstimatedDurationMinutes"
+                                                data-active="@service.IsActive.ToString().ToLower()"
+                                                data-image="@service.ImagePath">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </button>
+
+                                        <form action="/Services/Delete"
+                                              method="post"
+                                              class="delete-service-form"
+                                              style="display:inline;">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden" name="id" value="@service.ServiceID" />
+
+                                            <button type="submit"
+                                                    class="delete-service-btn"
+                                                    title="Delete Service">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="empty">
+                                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                                    <p>No services found.</p>
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+                <div class="no-results" id="noResults">
+                    No matching services found.
+                </div>
+
+            </div>
+
+            <div class="table-footer" id="resultCount">
+                Showing @total services
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Edit Service Modal -->
+    <div class="modal-overlay" id="editServiceModal" aria-hidden="true">
+
+        <div class="category-modal">
+
+            <div class="modal-header">
+                <div>
+                    <h2>Edit Service</h2>
+                    <p>Update home service information.</p>
+                </div>
+
+                <button type="button" class="modal-close" id="closeEditModal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form action="/Services/Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" id="editServiceID" name="ServiceID" />
+                <input type="hidden" id="editServiceRouteId" name="id" />
+
+                <div class="modal-form-group">
+                    <label for="editServiceName">Service Name</label>
+                    <input type="text"
+                           id="editServiceName"
+                           name="ServiceName"
+                           class="modal-input"
+                           maxlength="150"
+                           required />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="editCategoryID">Category</label>
+                    <select id="editCategoryID"
+                            name="CategoryID"
+                            class="modal-input"
+                            required>
+                        <option value="">Select Category</option>
+
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.CategoryID">
+                                @category.CategoryName
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="editDescription">Description</label>
+                    <textarea id="editDescription"
+                              name="Description"
+                              class="modal-textarea"
+                              maxlength="1000"></textarea>
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="editPrice">Price ($)</label>
+                    <input type="number"
+                           id="editPrice"
+                           name="Price"
+                           class="modal-input"
+                           min="0"
+                           step="0.01"
+                           required />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="editDuration">Estimated Duration (Minutes)</label>
+                    <input type="number"
+                           id="editDuration"
+                           name="EstimatedDurationMinutes"
+                           class="modal-input"
+                           min="1" />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="editServiceImage">Service Image (optional)</label>
+                    <input type="file" id="editServiceImage" name="imageFile" class="modal-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                    <small>JPG, PNG, WEBP — maximum 5 MB. Leave empty to keep the current image.</small>
+                    <div style="margin-top:10px;">
+                        <img id="editServiceImagePreview" src="" alt="Current service image" style="display:none;width:90px;height:70px;object-fit:cover;border-radius:8px;" />
+                    </div>
+                </div>
+
+                <div class="modal-checkbox">
+                    <input type="checkbox"
+                           id="editIsActive"
+                           name="IsActive"
+                           value="true" />
+
+                    <input type="hidden" name="IsActive" value="false" />
+
+                    <label for="editIsActive">Active Service</label>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button"
+                            class="modal-cancel"
+                            id="cancelEditModal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="modal-save">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Update Service
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- Add Service Modal -->
+    <div class="modal-overlay" id="serviceModal" aria-hidden="true">
+
+        <div class="category-modal">
+
+            <div class="modal-header">
+                <div>
+                    <h2>Add New Service</h2>
+                    <p>Create a new home service.</p>
+                </div>
+
+                <button type="button" class="modal-close" id="closeServiceModal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form action="/Services/Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-form-group">
+                    <label for="ServiceName">Service Name</label>
+                    <input type="text"
+                           id="ServiceName"
+                           name="ServiceName"
+                           class="modal-input"
+                           maxlength="150"
+                           placeholder="Enter service name"
+                           required />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="CategoryID">Category</label>
+                    <select id="CategoryID"
+                            name="CategoryID"
+                            class="modal-input"
+                            required>
+                        <option value="">Select Category</option>
+
+                        @foreach (var category in ViewBag.Categories)
+                        {
+                            <option value="@category.CategoryID">
+                                @category.CategoryName
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="ServiceDescription">Description</label>
+                    <textarea id="ServiceDescription"
+                              name="Description"
+                              class="modal-textarea"
+                              maxlength="1000"
+                              placeholder="Enter service description"></textarea>
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="Price">Price ($)</label>
+                    <input type="number"
+                           id="Price"
+                           name="Price"
+                           class="modal-input"
+                           min="0"
+                           step="0.01"
+                           placeholder="Enter service price"
+                           required />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="EstimatedDurationMinutes">
+                        Estimated Duration (Minutes)
+                    </label>
+
+                    <input type="number"
+                           id="EstimatedDurationMinutes"
+                           name="EstimatedDurationMinutes"
+                           class="modal-input"
+                           min="1"
+                           placeholder="Example: 120" />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="serviceImage">Service Image (optional)</label>
+                    <input type="file" id="serviceImage" name="imageFile" class="modal-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                    <small>JPG, PNG, WEBP — maximum 5 MB.</small>
+                    <div style="margin-top:10px;">
+                        <img id="serviceImagePreview" src="" alt="Selected service image" style="display:none;width:90px;height:70px;object-fit:cover;border-radius:8px;" />
+                    </div>
+                </div>
+
+                <div class="modal-checkbox">
+                    <input type="checkbox"
+                           id="ServiceIsActive"
+                           name="IsActive"
+                           value="true"
+                           checked />
+
+                    <input type="hidden" name="IsActive" value="false" />
+
+                    <label for="ServiceIsActive">Active Service</label>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button"
+                            class="modal-cancel"
+                            id="cancelServiceModal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="modal-save">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Save Service
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <script>
+        const searchInput = document.getElementById("searchInput");
+        const categoryFilter = document.getElementById("categoryFilter");
+        const statusFilter = document.getElementById("statusFilter");
+        const clearBtn = document.getElementById("clearBtn");
+
+        const rows = document.querySelectorAll(".service-row");
+        const noResults = document.getElementById("noResults");
+        const resultCount = document.getElementById("resultCount");
+
+        function filterServices() {
+
+            const keyword = searchInput.value.toLowerCase();
+            const category = categoryFilter.value;
+            const status = statusFilter.value;
+
+            let visible = 0;
+
+            rows.forEach(row => {
+
+                const name = row.dataset.name;
+                const description = row.dataset.description;
+                const rowCategory = row.dataset.category;
+                const rowStatus = row.dataset.status;
+
+                const matchesSearch =
+                    name.includes(keyword) ||
+                    description.includes(keyword);
+
+                const matchesCategory =
+                    category === "all" || rowCategory === category;
+
+                const matchesStatus =
+                    status === "all" || rowStatus === status;
+
+                if (matchesSearch && matchesCategory && matchesStatus) {
+                    row.style.display = "";
+                    visible++;
+                } else {
+                    row.style.display = "none";
+                }
+
+            });
+
+            resultCount.innerText = "Showing " + visible + " services";
+
+            if (noResults) {
+                noResults.style.display = visible === 0 ? "block" : "none";
+            }
+        }
+
+        searchInput.addEventListener("input", filterServices);
+        categoryFilter.addEventListener("change", filterServices);
+        statusFilter.addEventListener("change", filterServices);
+
+        clearBtn.addEventListener("click", function () {
+
+            searchInput.value = "";
+            categoryFilter.value = "all";
+            statusFilter.value = "all";
+
+            filterServices();
+        });
+
+
+                // Add Service Modal
+        const serviceModal = document.getElementById("serviceModal");
+
+        const openServiceModal = document.getElementById("openServiceModal");
+        const closeServiceModal = document.getElementById("closeServiceModal");
+        const cancelServiceModal = document.getElementById("cancelServiceModal");
+
+        function showServiceModal() {
+            serviceModal.classList.add("show");
+            serviceModal.setAttribute("aria-hidden", "false");
+            document.body.classList.add("modal-open");
+
+            document.getElementById("ServiceName").focus();
+        }
+
+        function hideServiceModal() {
+            serviceModal.classList.remove("show");
+            serviceModal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-open");
+        }
+
+        openServiceModal.addEventListener("click", showServiceModal);
+        closeServiceModal.addEventListener("click", hideServiceModal);
+        cancelServiceModal.addEventListener("click", hideServiceModal);
+
+        serviceModal.addEventListener("click", function(event) {
+            if (event.target === serviceModal) {
+                hideServiceModal();
+            }
+        });
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape" && serviceModal.classList.contains("show")) {
+                hideServiceModal();
+            }
+        });
+
+                // Edit Service Modal
+        const editServiceModal = document.getElementById("editServiceModal");
+
+        const closeEditModal = document.getElementById("closeEditModal");
+        const cancelEditModal = document.getElementById("cancelEditModal");
+
+        document.querySelectorAll(".edit-service-btn").forEach(button => {
+
+            button.addEventListener("click", function () {
+
+                document.getElementById("editServiceID").value =
+                    this.dataset.id;
+                document.getElementById("editServiceRouteId").value =
+                    this.dataset.id;
+
+                document.getElementById("editServiceName").value =
+                    this.dataset.name;
+
+                document.getElementById("editCategoryID").value =
+                    this.dataset.category;
+
+                document.getElementById("editDescription").value =
+                    this.dataset.description || "";
+
+                document.getElementById("editPrice").value =
+                    this.dataset.price;
+
+                document.getElementById("editDuration").value =
+                    this.dataset.duration || "";
+
+                document.getElementById("editIsActive").checked =
+                    this.dataset.active === "true";
+
+                const currentImage = this.dataset.image || "";
+                const editPreview = document.getElementById("editServiceImagePreview");
+                editPreview.src = currentImage;
+                editPreview.style.display = currentImage ? "block" : "none";
+                document.getElementById("editServiceImage").value = "";
+
+                editServiceModal.classList.add("show");
+                editServiceModal.setAttribute("aria-hidden", "false");
+                document.body.classList.add("modal-open");
+            });
+
+        });
+
+        function hideEditServiceModal() {
+            editServiceModal.classList.remove("show");
+            editServiceModal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-open");
+        }
+
+        closeEditModal.addEventListener("click", hideEditServiceModal);
+        cancelEditModal.addEventListener("click", hideEditServiceModal);
+
+        editServiceModal.addEventListener("click", function(event) {
+            if (event.target === editServiceModal) {
+                hideEditServiceModal();
+            }
+        });
+
+        // Preview selected service images
+        document.getElementById("serviceImage").addEventListener("change", function () {
+            const preview = document.getElementById("serviceImagePreview");
+            if (this.files && this.files[0]) {
+                preview.src = URL.createObjectURL(this.files[0]);
+                preview.style.display = "block";
+            } else { preview.src = ""; preview.style.display = "none"; }
+        });
+
+        document.getElementById("editServiceImage").addEventListener("change", function () {
+            const preview = document.getElementById("editServiceImagePreview");
+            if (this.files && this.files[0]) {
+                preview.src = URL.createObjectURL(this.files[0]);
+                preview.style.display = "block";
+            }
+        });
+
+                // Delete Service Confirmation
+        document.querySelectorAll(".delete-service-form").forEach(form => {
+
+            form.addEventListener("submit", function(event) {
+
+                const confirmed = confirm(
+                    "Are you sure you want to delete this service?"
+                );
+
+                if (!confirmed) {
+                    event.preventDefault();
+                }
+
+            });
+
+        });
+    </script>
+
+</body>
+</html>

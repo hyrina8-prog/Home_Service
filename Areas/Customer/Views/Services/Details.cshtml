@@ -1,0 +1,74 @@
+@model ServiceItem
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container breadcrumb">
+    Home / <a asp-controller="Services" asp-action="Index">Services</a> / @Model.Name
+</div>
+
+<section class="section service-detail-section">
+    <div class="container detail-grid">
+        <div>
+            @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+            {
+                <img class="detail-main-image" src="@Model.ImagePath" alt="@Model.Name" />
+            }
+            else
+            {
+                <img class="detail-main-image" src="~/images/Service_Hero.png" alt="@Model.Name" />
+            }
+        </div>
+
+        <div class="detail-info">
+            <span class="eyebrow">@Model.Category</span>
+            <h1>@Model.Name</h1>
+
+            @if (Model.Reviews > 0)
+            {
+                <div class="rating">
+                    ★ @Model.Rating.ToString("0.0")
+                    <span>(@Model.Reviews reviews)</span>
+                </div>
+            }
+            else
+            {
+                <div class="rating"><span>No reviews yet</span></div>
+            }
+
+            <div class="detail-price">$@Model.Price.ToString("0.00")</div>
+            <p>@Model.Description</p>
+
+            <div class="detail-meta">
+                <span>Duration <strong>@Model.DurationMinutes minutes</strong></span>
+                <span>Category <strong>@Model.Category</strong></span>
+            </div>
+
+            <a class="btn btn-primary btn-block" asp-controller="Booking" asp-action="Create"
+               asp-route-serviceId="@Model.Id" asp-route-service="@Model.Name">
+                Book this service
+            </a>
+
+            <form asp-controller="Cart" asp-action="Add" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="btn btn-outline btn-block" type="submit">Add to cart</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="container detail-tabs">
+        <h2>Description</h2>
+        <p>@Model.Description</p>
+        <h2>Customer reviews</h2>
+        @if (Model.Reviews > 0)
+        {
+            <p>Average rating: @Model.Rating.ToString("0.0") from @Model.Reviews verified review(s).</p>
+        }
+        else
+        {
+            <p>No customer reviews have been submitted for this service yet.</p>
+        }
+    </div>
+</section>

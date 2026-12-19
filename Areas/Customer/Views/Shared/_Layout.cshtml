@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - HomeService</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="site-header">
+    <div class="container nav-wrap">
+        <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/images/HomeService_Logo.png" alt="HomeService" /></a>
+        <button class="menu-toggle" type="button" aria-label="Toggle navigation" onclick="document.querySelector('.main-nav').classList.toggle('open')">☰</button>
+        <nav class="main-nav">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <a asp-controller="Services" asp-action="Index">Services</a>
+            <a asp-controller="Services" asp-action="Categories">Categories</a>
+            <a asp-controller="Home" asp-action="HowItWorks">How it works</a>
+            <a asp-controller="Bookings" asp-action="Index">My Booking</a>
+            <a asp-controller="Contact" asp-action="Index">Contact Us</a>
+        </nav>
+        <div class="nav-actions">
+            <a class="cart-link" asp-controller="Cart" asp-action="Index" aria-label="Cart">🛒</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-outline btn-small" asp-controller="Profile" asp-action="Index">My Profile</a>
+                <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline"><button class="btn btn-primary btn-small" type="submit">Logout</button></form>
+            }
+            else
+            {
+                <a class="btn btn-outline btn-small" asp-controller="Account" asp-action="Login">Login</a>
+                <a class="btn btn-primary btn-small" asp-controller="Account" asp-action="Register">Sign up</a>
+            }
+        </div>
+    </div>
+</header>
+@if (TempData["Notice"] is string notice) { <div class="container notice">@notice</div> }
+<main>@RenderBody()</main>
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div><img class="footer-logo" src="~/images/HomeService_Logo.png" alt="HomeService" /><h3>Book. Manage. Relax</h3><p>We connect you with trusted professionals to make your home better and life easier.</p></div>
+        <div><h4>Quick Links</h4><a asp-controller="Home" asp-action="Index">Home</a><a asp-controller="Services" asp-action="Index">Services</a><a asp-controller="Home" asp-action="HowItWorks">How it works</a><a asp-controller="Contact" asp-action="Index">Contact</a></div>
+        <div><h4>For Customers</h4><a asp-controller="Bookings" asp-action="Index">My bookings</a><a asp-controller="Booking" asp-action="Payment">Payment methods</a><a href="#">FAQs</a><a href="#">Booking policies</a></div>
+        <div><h4>For Providers</h4><a href="#">Become a provider</a><a href="#">Provider login</a><a href="#">Help center</a><a href="#">Provider guidelines</a></div>
+        <div><h4>Newsletter</h4><p>Subscribe to get updates and special offers.</p><form class="newsletter" onsubmit="event.preventDefault(); alert('Thank you for subscribing!')"><input type="email" placeholder="Enter your email" required /><button class="btn btn-primary" type="submit">Subscribe</button></form></div>
+    </div>
+    <div class="container footer-bottom"><span>© 2026 HomeService. All rights reserved.</span><span>Privacy Policy&nbsp;&nbsp; Terms &amp; Conditions</span></div>
+</footer>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

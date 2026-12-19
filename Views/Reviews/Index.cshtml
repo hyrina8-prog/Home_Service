@@ -1,0 +1,942 @@
+@model IEnumerable<HomeServiceBooking.Models.Review>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Reviews Management";
+
+    var reviews = Model ?? Enumerable.Empty<HomeServiceBooking.Models.Review>();
+
+    var totalReviews = reviews.Count();
+    var positiveReviews = reviews.Count(r => r.Rating >= 4);
+    var neutralReviews = reviews.Count(r => r.Rating == 3);
+    var negativeReviews = reviews.Count(r => r.Rating <= 2);
+
+    var positivePercent = totalReviews > 0
+        ? positiveReviews * 100.0 / totalReviews : 0;
+
+    var neutralPercent = totalReviews > 0
+        ? neutralReviews * 100.0 / totalReviews : 0;
+
+    var negativePercent = totalReviews > 0
+        ? negativeReviews * 100.0 / totalReviews : 0;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reviews Management - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #192440;
+        }
+
+        
+
+        /* Topbar */
+
+        
+
+        /* Main */
+
+        .main {
+            margin-left: 250px;
+            padding: 110px 35px 35px;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+            .page-header h1 {
+                margin: 0 0 8px;
+                font-size: 27px;
+            }
+
+            .page-header p {
+                color: #929bb0;
+                margin: 0;
+                font-size: 14px;
+            }
+
+        /* Summary Cards */
+
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .review-card {
+            background: white;
+            border: 1px solid #edf0f5;
+            border-radius: 12px;
+            padding: 17px 18px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 2px 8px rgba(25, 36, 64, 0.04);
+            transition: .2s;
+        }
+
+            .review-card:hover {
+                transform: translateY(-2px);
+            }
+
+        .review-card-icon {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            border-radius: 11px;
+            background: #faf3df;
+            color: #b8953e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+        }
+
+        .review-card-info p {
+            color: #929bb0;
+            margin: 0 0 6px;
+            font-size: 12px;
+        }
+
+        .review-card-info h2 {
+            margin: 0 0 5px;
+            font-size: 25px;
+            color: #192440;
+        }
+
+        .review-card-info small {
+            color: #929bb0;
+            font-size: 11px;
+        }
+
+        .review-card.positive {
+            border-color: #edf0f5;
+        }
+
+            .review-card.positive .review-card-icon {
+                background: #edf4ed;
+                color: #63866b;
+            }
+
+        .review-card.neutral {
+            border-color: #edf0f5;
+        }
+
+            .review-card.neutral .review-card-icon {
+                background: #faf3df;
+                color: #b8953e;
+            }
+
+        .review-card.negative {
+            border-color: #edf0f5;
+        }
+
+            .review-card.negative .review-card-icon {
+                background: #edf0f6;
+                color: #596783;
+            }
+
+        @@media(max - width: 1100px)
+
+        {
+            .stats
+
+        {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        }
+
+        @@media(max - width: 700px)
+
+        {
+            .stats
+
+        {
+            grid-template-columns: 1fr;
+        }
+
+        }
+
+
+        /* Positive */
+
+        .review-card.positive {
+            border-color: #d5b66c;
+            background: #fbfdfb;
+        }
+
+            .review-card.positive .review-card-icon {
+                background: #edf4ed;
+                color: #b8953e;
+            }
+
+        /* Neutral */
+
+        .review-card.neutral {
+            border-color: #d5b66c;
+            background: #fffefa;
+        }
+
+            .review-card.neutral .review-card-icon {
+                background: #f7efd9;
+                color: #b8953e;
+            }
+
+        /* Negative */
+
+        .review-card.negative {
+            border-color: #d5b66c;
+            background: #fafbfe;
+        }
+
+            .review-card.negative .review-card-icon {
+                background: #f7efd9;
+                color: #b8953e;
+            }
+
+        /* Table */
+
+        .table-card {
+            background: white;
+            padding: 23px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px #00000008;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+            .table-header h3 {
+                margin: 0;
+                font-size: 17px;
+            }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 500px;
+            position: relative;
+        }
+
+            .search-box i {
+                position: absolute;
+                left: 14px;
+                top: 13px;
+                color: #929bb0;
+            }
+
+        .search {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .filter-select {
+            padding: 11px 15px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            background: white;
+            color: #192440;
+            min-width: 145px;
+            outline: none;
+        }
+
+            .search:focus,
+            .filter-select:focus {
+                border-color: #e3bd60;
+            }
+
+        .clear-btn {
+            padding: 11px 16px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            background: white;
+            color: #192440;
+            cursor: pointer;
+        }
+
+            .clear-btn:hover {
+                background: #f4f6fa;
+            }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th {
+            text-align: left;
+            color: #929bb0;
+            font-size: 12px;
+            padding: 15px 12px;
+            background: #f8f9fc;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 17px 12px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #fafbfe;
+        }
+
+        .customer-name {
+            font-weight: bold;
+            color: #192440;
+        }
+
+        .rating-stars {
+            color: #d4a83f;
+            font-size: 16px;
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+
+        .comment {
+            max-width: 250px;
+            color: #697386;
+            line-height: 1.5;
+        }
+
+        .view-btn {
+            border: none;
+            background: #f7efd9;
+            color: #987323;
+            padding: 9px 13px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+            .view-btn:hover {
+                background: #e3bd60;
+                color: #192440;
+            }
+
+        .empty {
+            text-align: center;
+            padding: 45px;
+            color: #929bb0;
+        }
+
+            .empty i {
+                font-size: 30px;
+                margin-bottom: 12px;
+            }
+
+        .no-results {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            color: #929bb0;
+        }
+
+        .table-footer {
+            color: #929bb0;
+            font-size: 12px;
+            margin-top: 17px;
+        }
+
+        /* View Review Modal */
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 36, 64, .58);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .review-modal {
+            background: white;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 30px;
+            box-shadow: 0 18px 55px rgba(0, 0, 0, .20);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 25px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #edf0f5;
+        }
+
+            .modal-header h2 {
+                margin: 0 0 7px;
+                font-size: 22px;
+            }
+
+            .modal-header p {
+                margin: 0;
+                color: #929bb0;
+                font-size: 13px;
+            }
+
+        .modal-close {
+            border: none;
+            background: #f1f3f7;
+            color: #192440;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .review-detail {
+            margin-bottom: 20px;
+        }
+
+            .review-detail label {
+                display: block;
+                font-weight: 600;
+                font-size: 12px;
+                color: #929bb0;
+                margin-bottom: 8px;
+            }
+
+            .review-detail p {
+                color: #192440;
+                font-size: 14px;
+                line-height: 1.6;
+                overflow-wrap: anywhere;
+            }
+
+        .detail-stars {
+            color: #d4a83f;
+            font-size: 20px;
+            letter-spacing: 3px;
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        /* Responsive */
+
+        @@media(max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media(max-width: 700px) {
+            .sidebar {
+                width: 75px;
+                padding: 20px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+                margin: 10px;
+            }
+
+                .logo i {
+                    font-size: 20px;
+                }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+                padding: 14px 5px;
+                font-size: 0;
+            }
+
+                .menu a i {
+                    font-size: 17px;
+                }
+
+            .topbar {
+                left: 75px;
+                padding: 0 15px;
+            }
+
+            .main {
+                margin-left: 75px;
+                padding: 100px 15px 25px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-wrap: wrap;
+                width: 100%;
+            }
+
+            .search-box {
+                flex-basis: 100%;
+                max-width: none;
+            }
+
+            .filter-select {
+                flex: 1;
+            }
+
+            .table-card {
+                padding: 17px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <partial name="_Sidebar" />
+
+    <!-- Topbar -->
+
+    <partial name="_Navbar" />
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <div class="page-header">
+            <h1>Reviews</h1>
+            <p>View and monitor customer feedback and ratings.</p>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="stats">
+
+            <div class="review-card">
+
+                <div class="review-card-icon">
+                    <i class="fa-regular fa-star"></i>
+                </div>
+
+                <div class="review-card-info">
+                    <p>Total Reviews</p>
+                    <h2>@totalReviews</h2>
+                    <small>All customer reviews</small>
+                </div>
+
+            </div>
+
+            <div class="review-card positive">
+
+                <div class="review-card-icon">
+                    <i class="fa-regular fa-face-smile"></i>
+                </div>
+
+                <div class="review-card-info">
+                    <p>Positive Reviews</p>
+                    <h2>@positiveReviews</h2>
+                    <small>@positivePercent.ToString("0.0")% of total</small>
+                </div>
+
+            </div>
+
+            <div class="review-card neutral">
+
+                <div class="review-card-icon">
+                    <i class="fa-regular fa-face-meh"></i>
+                </div>
+
+                <div class="review-card-info">
+                    <p>Neutral Reviews</p>
+                    <h2>@neutralReviews</h2>
+                    <small>@neutralPercent.ToString("0.0")% of total</small>
+                </div>
+
+            </div>
+
+            <div class="review-card negative">
+
+                <div class="review-card-icon">
+                    <i class="fa-regular fa-face-frown"></i>
+                </div>
+
+                <div class="review-card-info">
+                    <p>Negative Reviews</p>
+                    <h2>@negativeReviews</h2>
+                    <small>@negativePercent.ToString("0.0")% of total</small>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Reviews Table -->
+        <div class="table-card">
+
+            <div class="table-header">
+
+                <h3>All Reviews</h3>
+
+                <div class="filters">
+
+                    <div class="search-box">
+
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                        <input type="text"
+                               id="searchInput"
+                               class="search"
+                               placeholder="Search review, customer or booking ID..." />
+
+                    </div>
+
+                    <select id="ratingFilter" class="filter-select">
+                        <option value="all">All Ratings</option>
+                        <option value="5">5 Stars</option>
+                        <option value="4">4 Stars</option>
+                        <option value="3">3 Stars</option>
+                        <option value="2">2 Stars</option>
+                        <option value="1">1 Star</option>
+                    </select>
+
+                    <button type="button" id="clearBtn" class="clear-btn">
+                        <i class="fa-solid fa-rotate-left"></i> Clear
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>REVIEW ID</th>
+                            <th>BOOKING ID</th>
+                            <th>CUSTOMER</th>
+                            <th>RATING</th>
+                            <th>COMMENT</th>
+                            <th>REVIEW DATE</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="reviewTable">
+
+                        @if (reviews.Any())
+                        {
+                            @foreach (var review in reviews)
+                            {
+                                <tr class="review-row"
+                                    data-search="@($"{review.ReviewID} {review.BookingID} {review.Booking?.Customer?.User?.FullName} {review.Comment}")"
+                                    data-rating="@review.Rating">
+
+                                    <td>#@review.ReviewID</td>
+
+                                    <td>#@review.BookingID</td>
+
+                                    <td>
+                                        <div class="customer-name">
+                                            @(review.Booking?.Customer?.User?.FullName ?? "Unknown")
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <span class="rating-stars">
+                                            @(new string('★', Math.Clamp(review.Rating, 0, 5)))
+                                        </span>
+                                    </td>
+
+                                    <td class="comment">
+                                        @(string.IsNullOrWhiteSpace(review.Comment)
+                                            ? "No comment"
+                                            : review.Comment)
+                                    </td>
+
+                                    <td>
+                                        @review.ReviewDate.ToString("dd MMM yyyy")
+                                    </td>
+
+                                    <td>
+                                        <button type="button"
+                                                class="view-btn"
+                                                data-id="@review.ReviewID"
+                                                data-booking="@review.BookingID"
+                                                data-customer="@(review.Booking?.Customer?.User?.FullName ?? "Unknown")"
+                                                data-rating="@review.Rating"
+                                                data-comment="@(review.Comment ?? "")"
+                                                data-date="@review.ReviewDate.ToString("dd MMM yyyy")">
+
+                                            <i class="fa-solid fa-eye"></i> View
+
+                                        </button>
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="empty">
+                                    <i class="fa-regular fa-star"></i>
+                                    <p>No reviews found.</p>
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+                <div class="no-results" id="noResults">
+                    No matching reviews found.
+                </div>
+
+            </div>
+
+            <div class="table-footer" id="resultCount">
+                Showing @totalReviews reviews
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- View Review Modal -->
+    <div class="modal-overlay" id="reviewModal" aria-hidden="true">
+
+        <div class="review-modal">
+
+            <div class="modal-header">
+
+                <div>
+                    <h2>Review Details</h2>
+                    <p>View customer feedback information.</p>
+                </div>
+
+                <button type="button"
+                        class="modal-close"
+                        id="closeReviewModal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+            </div>
+
+            <div class="review-detail">
+                <label>Review ID</label>
+                <p id="detailReviewID"></p>
+            </div>
+
+            <div class="review-detail">
+                <label>Booking ID</label>
+                <p id="detailBookingID"></p>
+            </div>
+
+            <div class="review-detail">
+                <label>Customer</label>
+                <p id="detailCustomer"></p>
+            </div>
+
+            <div class="review-detail">
+                <label>Rating</label>
+                <p class="detail-stars" id="detailRating"></p>
+            </div>
+
+            <div class="review-detail">
+                <label>Comment</label>
+                <p id="detailComment"></p>
+            </div>
+
+            <div class="review-detail">
+                <label>Review Date</label>
+                <p id="detailDate"></p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        // Search and Rating Filter
+
+        const searchInput = document.getElementById("searchInput");
+        const ratingFilter = document.getElementById("ratingFilter");
+        const clearBtn = document.getElementById("clearBtn");
+
+        const rows = document.querySelectorAll(".review-row");
+        const noResults = document.getElementById("noResults");
+        const resultCount = document.getElementById("resultCount");
+
+        function filterReviews() {
+
+            const keyword = searchInput.value.toLowerCase();
+            const rating = ratingFilter.value;
+
+            let visible = 0;
+
+            rows.forEach(row => {
+
+                const searchText = (row.dataset.search || "").toLowerCase();
+                const rowRating = row.dataset.rating;
+
+                const matchesSearch = searchText.includes(keyword);
+
+                const matchesRating =
+                    rating === "all" || rowRating === rating;
+
+                if (matchesSearch && matchesRating) {
+                    row.style.display = "";
+                    visible++;
+                } else {
+                    row.style.display = "none";
+                }
+
+            });
+
+            resultCount.innerText = "Showing " + visible + " reviews";
+
+            if (noResults) {
+                noResults.style.display =
+                    visible === 0 && rows.length > 0 ? "block" : "none";
+            }
+
+        }
+
+        searchInput.addEventListener("input", filterReviews);
+        ratingFilter.addEventListener("change", filterReviews);
+
+        clearBtn.addEventListener("click", function () {
+
+            searchInput.value = "";
+            ratingFilter.value = "all";
+
+            filterReviews();
+
+        });
+
+
+        // View Review Details
+
+        const reviewModal = document.getElementById("reviewModal");
+        const closeReviewModal = document.getElementById("closeReviewModal");
+
+        document.querySelectorAll(".view-btn").forEach(button => {
+
+            button.addEventListener("click", function () {
+
+                document.getElementById("detailReviewID").textContent =
+                    "#" + this.dataset.id;
+
+                document.getElementById("detailBookingID").textContent =
+                    "#" + this.dataset.booking;
+
+                document.getElementById("detailCustomer").textContent =
+                    this.dataset.customer;
+
+                const rating = Math.max(
+                    0,
+                    Math.min(5, Number(this.dataset.rating))
+                );
+
+                document.getElementById("detailRating").textContent =
+                    "★".repeat(rating);
+
+                document.getElementById("detailComment").textContent =
+                    this.dataset.comment || "No comment";
+
+                document.getElementById("detailDate").textContent =
+                    this.dataset.date;
+
+                reviewModal.classList.add("show");
+                reviewModal.setAttribute("aria-hidden", "false");
+                document.body.classList.add("modal-open");
+
+            });
+
+        });
+
+
+        function hideReviewModal() {
+
+            reviewModal.classList.remove("show");
+            reviewModal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-open");
+
+        }
+
+        closeReviewModal.addEventListener("click", hideReviewModal);
+
+        reviewModal.addEventListener("click", function(event) {
+
+            if (event.target === reviewModal) {
+                hideReviewModal();
+            }
+
+        });
+
+        document.addEventListener("keydown", function(event) {
+
+            if (event.key === "Escape" && reviewModal.classList.contains("show")) {
+                hideReviewModal();
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>

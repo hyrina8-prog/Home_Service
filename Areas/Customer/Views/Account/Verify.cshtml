@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Verify account";
+}
+
+<section class="auth-page">
+    <div class="auth-visual">
+        <img src="~/images/Verify.jpg" alt="" />
+    </div>
+
+    <div class="auth-panel">
+        <img class="auth-logo"
+             src="~/images/HomeService_Logo.png"
+             alt="HomeService" />
+
+        <span class="eyebrow">EMAIL VERIFICATION</span>
+
+        <h1>Verify your email</h1>
+
+        <p>
+            Enter the verification code sent to your email address.
+        </p>
+
+        <form class="auth-form"
+              onsubmit="event.preventDefault(); window.location='@Url.Action("Index", "Home")'">
+            <label>Verification code</label>
+
+            <input inputmode="numeric"
+                   maxlength="6"
+                   placeholder="Enter 6-digit code"
+                   required />
+
+            <button class="btn btn-primary btn-block">
+                Verify account
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            <a asp-action="Register">Back to sign up</a>
+        </p>
+    </div>
+</section>

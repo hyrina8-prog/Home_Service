@@ -1,0 +1,84 @@
+@model List<CartLine>
+
+@{
+    ViewData["Title"] = "My Cart";
+    var subtotal = Model.Sum(x => x.Service.Price * x.Quantity);
+}
+
+<section class="section">
+    <div class="container narrow">
+        <div class="page-title">
+            <span class="eyebrow">YOUR SELECTION</span>
+            <h1>My Cart</h1>
+            <p>Review services currently available in your cart.</p>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>Your cart is empty</h3>
+                <p>Browse available services and add the ones you need.</p>
+                <a class="btn btn-primary" asp-controller="Services" asp-action="Index">Explore services</a>
+            </div>
+        }
+        else
+        {
+            <div class="cart-layout">
+                <div class="cart-items">
+                    @foreach (var line in Model)
+                    {
+                        <div class="cart-item">
+                            @if (!string.IsNullOrWhiteSpace(line.Service.ImagePath))
+                            {
+                                <img src="@line.Service.ImagePath" alt="@line.Service.Name" />
+                            }
+                            else
+                            {
+                                <img src="~/images/Service_Hero.png" alt="@line.Service.Name" />
+                            }
+
+                            <div class="cart-item-info">
+                                <span class="eyebrow">@line.Service.Category</span>
+                                <h3>@line.Service.Name</h3>
+                                <small>◷ @line.Service.DurationMinutes mins</small>
+                            </div>
+
+                            <strong>$@line.Service.Price.ToString("0.00")</strong>
+
+                            <form asp-action="Remove" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@line.Service.Id" />
+                                <button class="remove-btn" type="submit" aria-label="Remove">×</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+
+                <aside class="summary-card">
+                    <h3>Order Summary</h3>
+                    <div class="summary-line">
+                        <span>Subtotal (@Model.Count items)</span>
+                        <strong>$@subtotal.ToString("0.00")</strong>
+                    </div>
+                    <hr />
+                    <div class="summary-line total">
+                        <span>Total</span>
+                        <strong>$@subtotal.ToString("0.00")</strong>
+                    </div>
+                    @if (Model.Count == 1)
+                    {
+                        <a class="btn btn-primary btn-block" asp-controller="Booking" asp-action="Create"
+                           asp-route-serviceId="@Model[0].Service.Id" asp-route-service="@Model[0].Service.Name">
+                            Proceed to booking
+                        </a>
+                    }
+                    else
+                    {
+                        <p>Please book each selected service separately.</p>
+                    }
+                    <a class="text-link" asp-controller="Services" asp-action="Index">Continue browsing</a>
+                </aside>
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,457 @@
+﻿@model HomeServiceBooking.Models.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Sign Up";
+}
+
+<style>
+    body {
+        margin: 0;
+        background: #f4d0cf;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #14234d;
+    }
+
+    .register-page {
+        padding: 10px 2%;
+    }
+
+    .page-label {
+        color: #3678e8;
+        font-size: 22px;
+        margin: 0 0 12px;
+    }
+
+    .register-container {
+        min-height: 810px;
+        display: grid;
+        grid-template-columns: 55% 45%;
+        background: linear-gradient(135deg, #f7ead3, #fff8eb);
+        overflow: hidden;
+        position: relative;
+    }
+
+    .register-left {
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 25px;
+        font-weight: bold;
+        color: #14234d;
+    }
+
+    .brand-icon {
+        font-size: 48px;
+        color: #efbd3e;
+        line-height: 1;
+    }
+
+    .brand small {
+        display: block;
+        font-size: 12px;
+        margin-top: -3px;
+    }
+
+    .brand-gold {
+        color: #efbd3e;
+    }
+
+    .left-title {
+        margin-top: 55px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(40px, 4vw, 58px);
+        font-weight: bold;
+        line-height: 1.15;
+        color: #10265d;
+    }
+
+    .left-description {
+        margin-top: 15px;
+        max-width: 330px;
+        color: #666;
+        font-size: 19px;
+        line-height: 1.4;
+        font-weight: 600;
+    }
+
+    .tools-image {
+        display: block;
+        width: 100%;
+        max-width: 590px;
+        height: 340px;
+        object-fit: contain;
+        object-position: left bottom;
+        margin-top: auto;
+    }
+
+    .register-right {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 35px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .register-card {
+        width: 100%;
+        max-width: 520px;
+        box-sizing: border-box;
+        background: #fff;
+        padding: 42px 48px;
+        border-radius: 22px;
+        box-shadow: 5px 9px 12px rgba(0, 0, 0, .22);
+    }
+
+        .register-card h1 {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 0 0 22px;
+            color: #14234d;
+        }
+
+    .form-label {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 5px;
+        color: #333;
+    }
+
+    .form-control {
+        display: block;
+        width: 100%;
+        height: 43px;
+        padding: 10px 14px;
+        border: 1px solid #aaa;
+        border-radius: 11px;
+        box-sizing: border-box;
+        font-size: 14px;
+        margin-bottom: 5px;
+        background: #fff;
+    }
+
+        .form-control:focus {
+            border-color: #304b9b;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(48, 75, 155, .12);
+        }
+
+    .validation-message {
+        display: block;
+        color: #c62828;
+        font-size: 12px;
+        margin: 0 0 9px;
+    }
+
+    .validation-summary {
+        color: #c62828;
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+
+    .terms {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 12px;
+        margin: 12px 0 20px;
+        color: #555;
+    }
+
+        .terms input {
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .terms a,
+        .login-link a {
+            color: #142b68;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+            .terms a:hover,
+            .login-link a:hover {
+                text-decoration: underline;
+            }
+
+    .register-button {
+        width: 100%;
+        padding: 14px;
+        background: #304b9b;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background .2s;
+    }
+
+        .register-button:hover {
+            background: #203875;
+        }
+
+    .divider {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 18px 0;
+        color: #aaa;
+        font-size: 11px;
+    }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #bbb;
+        }
+
+    .google-button {
+        display: block;
+        margin: 0 auto;
+        padding: 10px 18px;
+        min-width: 195px;
+        border: 1px solid #142b68;
+        border-radius: 10px;
+        background: #f5f7ff;
+        color: #222;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .login-link {
+        text-align: center;
+        margin-top: 22px;
+        color: #666;
+        font-size: 13px;
+    }
+
+    @@media (max-width: 900px) {
+        .register-container {
+            grid-template-columns: 1fr;
+        }
+
+        .register-left {
+            padding: 30px;
+            min-height: 300px;
+        }
+
+        .left-title {
+            margin-top: 30px;
+            font-size: 42px;
+        }
+
+        .tools-image {
+            display: none;
+        }
+
+        .register-right {
+            padding: 20px;
+        }
+
+        .register-card {
+            padding: 30px 24px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .register-page {
+            padding: 10px;
+        }
+
+        .register-left {
+            padding: 20px;
+        }
+
+        .left-title {
+            font-size: 38px;
+        }
+
+        .left-description {
+            font-size: 16px;
+        }
+
+        .register-right {
+            padding: 12px;
+        }
+
+        .register-card {
+            padding: 26px 20px;
+            border-radius: 16px;
+        }
+
+            .register-card h1 {
+                font-size: 27px;
+            }
+    }
+</style>
+
+<div class="register-page">
+
+
+    <div class="register-container">
+
+        <section class="register-left">
+
+            <div class="brand">
+                <span class="brand-icon">⌂</span>
+
+                <div>
+                    <div>
+                        Home<span class="brand-gold">Service</span>
+                    </div>
+                    <small>Book. Manage. Relax</small>
+                </div>
+            </div>
+
+            <div class="left-title">
+                Create<br />
+                Your Account
+            </div>
+
+            <p class="left-description">
+                Join us and experience the easiest way to book home services.
+            </p>
+
+            <img class="tools-image"
+                 src="https://i.pinimg.com/736x/10/00/57/100057dd0e5c85e3fa38ad7c7f7cbc69.jpg"
+                 alt="Home service tools" />
+
+        </section>
+
+        <section class="register-right">
+
+            <div class="register-card">
+
+                <h1>Create Account!</h1>
+
+                <form asp-controller="Account"
+                      asp-action="Register"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="validation-summary"></div>
+
+                    <label asp-for="FirstName" class="form-label">
+                        First Name
+                    </label>
+
+                    <input asp-for="FirstName"
+                           class="form-control"
+                           placeholder="Enter your first name"
+                           autocomplete="given-name" />
+
+                    <span asp-validation-for="FirstName"
+                          class="validation-message"></span>
+
+
+                    <label asp-for="LastName" class="form-label">
+                        Last Name
+                    </label>
+
+                    <input asp-for="LastName"
+                           class="form-control"
+                           placeholder="Enter your last name"
+                           autocomplete="family-name" />
+
+                    <span asp-validation-for="LastName"
+                          class="validation-message"></span>
+
+
+                    <label asp-for="Phone" class="form-label">
+                        Phone Number
+                    </label>
+
+                    <input asp-for="Phone"
+                           type="tel"
+                           class="form-control"
+                           placeholder="Enter your phone number"
+                           autocomplete="tel" />
+
+                    <span asp-validation-for="Phone"
+                          class="validation-message"></span>
+
+
+                    <label asp-for="Password" class="form-label">
+                        Password
+                    </label>
+
+                    <input asp-for="Password"
+                           type="password"
+                           class="form-control"
+                           placeholder="Enter your password"
+                           autocomplete="new-password" />
+
+                    <span asp-validation-for="Password"
+                          class="validation-message"></span>
+
+
+                    <label asp-for="ConfirmPassword" class="form-label">
+                        Confirm Password
+                    </label>
+
+                    <input asp-for="ConfirmPassword"
+                           type="password"
+                           class="form-control"
+                           placeholder="Enter your confirm password"
+                           autocomplete="new-password" />
+
+                    <span asp-validation-for="ConfirmPassword"
+                          class="validation-message"></span>
+
+
+                    <label class="terms">
+                        <input type="checkbox" required />
+
+                        <span>
+                            I agree to the
+                            <a href="#">Terms &amp; Privacy Policy</a>
+                        </span>
+                    </label>
+
+                    <button type="submit" class="register-button">
+                        Create Account
+                    </button>
+
+                </form>
+
+                <div class="divider">
+                    or continue with
+                </div>
+
+                <button type="button"
+                        class="google-button"
+                        onclick="alert('Google sign-in is not configured yet.')">
+                    🌐 &nbsp; Continue with Google
+                </button>
+
+                <div class="login-link">
+                    Already have an account?
+                    <a asp-controller="Account" asp-action="Login">
+                        Log in
+                    </a>
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,576 @@
+@using HomeServiceBooking.Models
+@{
+    ViewData["Title"] = "Manager Dashboard";
+    Layout = null;
+
+    var recentBookings = ViewBag.RecentBookings
+        as IEnumerable<Booking> ?? Enumerable.Empty<Booking>();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manager Dashboard - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f5f9;
+            color: #192440;
+        }
+
+        
+
+        .main-content {
+            margin-left: 250px;
+        }
+
+        .topbar {
+            height: 75px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+
+            .topbar span {
+                font-size: 17px;
+                font-weight: 600;
+            }
+
+        .admin-avatar {
+            width: 43px;
+            height: 43px;
+            background: #e3c56d;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        /* Manager Profile Dropdown */
+        .profile-dropdown {
+            position: relative;
+        }
+
+        .profile-button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: #192440;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+            .profile-button .admin-avatar {
+                flex-shrink: 0;
+            }
+
+            .profile-button .fa-chevron-down {
+                font-size: 11px;
+                color: #888;
+            }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 58px;
+            right: 0;
+            width: 190px;
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,.12);
+            padding: 8px;
+            z-index: 1000;
+        }
+
+            .dropdown-menu.show {
+                display: block;
+            }
+
+            .dropdown-menu a,
+            .dropdown-menu button {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                width: 100%;
+                padding: 12px;
+                color: #192440;
+                text-decoration: none;
+                font-size: 13px;
+                background: none;
+                border: none;
+                border-radius: 7px;
+                cursor: pointer;
+                text-align: left;
+            }
+
+                .dropdown-menu a:hover,
+                .dropdown-menu button:hover {
+                    background: #f4f5f9;
+                    color: #c49a3e;
+                }
+
+            .dropdown-menu .logout-item {
+                color: #dc3545;
+                border-top: 1px solid #eee;
+                border-radius: 0 0 7px 7px;
+            }
+
+        .content {
+            padding: 30px 35px;
+        }
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+            .page-heading h1 {
+                font-size: 25px;
+                margin-bottom: 8px;
+            }
+
+            .page-heading p {
+                font-size: 14px;
+                color: #888;
+            }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 11px;
+            padding: 20px;
+        }
+
+        .summary-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .summary-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #fff4df;
+            color: #c49a3e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .summary-card h4 {
+            font-size: 13px;
+            color: #555;
+        }
+
+        .summary-card h2 {
+            font-size: 27px;
+            padding-left: 52px;
+        }
+
+        .summary-card small {
+            display: block;
+            padding-left: 52px;
+            color: #aaa;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .status-card {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 11px;
+            padding: 20px;
+        }
+
+            .status-card p {
+                color: #888;
+                font-size: 13px;
+                margin-bottom: 10px;
+            }
+
+            .status-card h2 {
+                font-size: 25px;
+            }
+
+        .table-section {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 11px;
+            overflow: hidden;
+        }
+
+        .section-heading {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .section-heading h2 {
+                font-size: 18px;
+            }
+
+            .section-heading a {
+                color: #c49a3e;
+                text-decoration: none;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 16px 18px;
+            border-bottom: 1px solid #eee;
+            font-size: 12px;
+        }
+
+        th {
+            color: #192440;
+        }
+
+        td {
+            color: #777;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #fff4d9;
+            color: #b88927;
+            font-size: 11px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 45px 15px;
+            color: #999;
+            font-size: 13px;
+        }
+
+            .empty-state i {
+                display: block;
+                color: #c49a3e;
+                font-size: 28px;
+                margin-bottom: 12px;
+            }
+
+        @@media(max-width: 1100px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .status-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media(max-width: 700px) {
+            .sidebar {
+                width: 75px;
+                padding: 25px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+            }
+
+                .logo i {
+                    font-size: 24px;
+                }
+
+            .menu-title,
+            .menu a span {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+            }
+
+            .main-content {
+                margin-left: 75px;
+            }
+
+            .content {
+                padding: 20px 12px;
+            }
+
+            .summary-grid,
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-section {
+                overflow-x: auto;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <partial name="_Sidebar" />
+
+    <main class="main-content">
+
+
+        <header class="topbar">
+            <div class="topbar-right">
+
+                <div class="profile-dropdown">
+
+                    <button type="button"
+                            class="profile-button"
+                            onclick="toggleProfileMenu()">
+
+                        <div class="admin-avatar">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+
+                        <span>Manager</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+
+                    <div class="dropdown-menu" id="profileMenu">
+
+                        <a href="/Dashboard/Profile">
+                            <i class="fa-solid fa-user"></i>
+                            My Profile
+                        </a>
+
+                        <a href="/Dashboard/Settings">
+                            <i class="fa-solid fa-gear"></i>
+                            Settings
+                        </a>
+
+                        <form asp-controller="Account"
+                              asp-action="Logout"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit" class="logout-item">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                                Logout
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </header>
+
+
+        <div class="content">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Manager Dashboard</h1>
+                    <p>Monitor bookings and manage service operations.</p>
+                </div>
+            </div>
+
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                        <h4>Total Bookings</h4>
+                    </div>
+                    <h2>@ViewBag.TotalBookings</h2>
+                    <small>All service bookings</small>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-user-tie"></i>
+                        </div>
+                        <h4>Total Providers</h4>
+                    </div>
+                    <h2>@ViewBag.TotalProviders</h2>
+                    <small>Registered providers</small>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <h4>Total Customers</h4>
+                    </div>
+                    <h2>@ViewBag.TotalCustomers</h2>
+                    <small>Registered customers</small>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                        </div>
+                        <h4>Total Services</h4>
+                    </div>
+                    <h2>@ViewBag.TotalServices</h2>
+                    <small>Available services</small>
+                </div>
+
+            </div>
+
+            <div class="status-grid">
+                <div class="status-card">
+                    <p><i class="fa-regular fa-clock"></i> Pending</p>
+                    <h2>@ViewBag.PendingBookings</h2>
+                </div>
+
+                <div class="status-card">
+                    <p><i class="fa-regular fa-circle-check"></i> Confirmed</p>
+                    <h2>@ViewBag.ConfirmedBookings</h2>
+                </div>
+
+                <div class="status-card">
+                    <p><i class="fa-solid fa-hourglass-half"></i> In Progress</p>
+                    <h2>@ViewBag.InProgressBookings</h2>
+                </div>
+
+                <div class="status-card">
+                    <p><i class="fa-solid fa-circle-check"></i> Completed</p>
+                    <h2>@ViewBag.CompletedBookings</h2>
+                </div>
+            </div>
+
+            <div class="summary-card" style="margin-bottom:25px;">
+                <div class="summary-top">
+                    <div class="summary-icon">
+                        <i class="fa-solid fa-dollar-sign"></i>
+                    </div>
+                    <h4>Total Paid Revenue</h4>
+                </div>
+                <h2>$@Convert.ToDecimal(ViewBag.TotalRevenue).ToString("N2")</h2>
+                <small>Total received payments</small>
+            </div>
+
+            <section class="table-section">
+
+                <div class="section-heading">
+                    <h2>Recent Bookings</h2>
+                    <a href="/Bookings/Index">
+                        View All <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                @if (recentBookings.Any())
+                {
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Customer</th>
+                                <th>Scheduled Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var booking in recentBookings)
+                            {
+                                <tr>
+                                    <td>#@booking.BookingID</td>
+                                    <td>@(booking.Customer?.User?.FullName ?? "Unknown")</td>
+                                    <td>@booking.ScheduledDate.ToString("dd MMM yyyy")</td>
+                                    <td>
+                                        <span class="status-badge">
+                                            @booking.Status
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fa-regular fa-calendar-xmark"></i>
+                        <strong>No Bookings Yet</strong>
+                        <p>New customer bookings will appear here.</p>
+                    </div>
+                }
+
+            </section>
+
+        </div>
+    </main>
+
+
+    <script>
+        function toggleProfileMenu() {
+            document.getElementById("profileMenu")
+                .classList.toggle("show");
+        }
+
+        document.addEventListener("click", function (event) {
+            const dropdown = document.querySelector(".profile-dropdown");
+
+            if (!dropdown.contains(event.target)) {
+                document.getElementById("profileMenu")
+                    .classList.remove("show");
+            }
+        });
+    </script>
+
+</body>
+</html>

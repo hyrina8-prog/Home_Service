@@ -1,0 +1,617 @@
+@{
+    ViewData["Title"] = "Settings";
+    Layout = null;
+
+    var isManager = User.IsInRole("Manager");
+    var dashboardUrl = isManager ? "/Manager/Index" : "/Dashboard/Index";
+    var profileUrl = "/Dashboard/Profile";
+    var settingsUrl = "/Dashboard/Settings";
+    var displayName = User.Identity?.Name;
+    if (string.IsNullOrWhiteSpace(displayName))
+    {
+        displayName = isManager ? "Manager" : "Admin";
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6fa;
+            color: #1d2745;
+        }
+
+       
+
+        .main {
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 85px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+            gap: 25px;
+        }
+
+        .notification {
+            font-size: 21px;
+            color: #192440;
+            padding-right: 25px;
+            border-right: 1px solid #eee;
+        }
+
+        .admin-menu {
+            position: relative;
+        }
+
+        .admin {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #192440;
+        }
+
+        .admin-avatar {
+            width: 43px;
+            height: 43px;
+            background: #e3bd60;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 19px;
+        }
+
+        .dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 55px;
+            width: 190px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.12);
+            padding: 8px;
+            z-index: 100;
+        }
+
+            .dropdown.show {
+                display: block;
+            }
+
+            .dropdown a,
+            .dropdown button {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                width: 100%;
+                padding: 12px;
+                color: #39435b;
+                font-size: 13px;
+                text-decoration: none;
+                border: none;
+                background: none;
+                cursor: pointer;
+                border-radius: 7px;
+                text-align: left;
+            }
+
+                .dropdown a:hover,
+                .dropdown button:hover {
+                    background: #f5f6fa;
+                    color: #c5a044;
+                }
+
+            .dropdown .logout {
+                color: #d64545;
+            }
+
+        .content {
+            padding: 35px 40px;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .page-header {
+            margin-bottom: 28px;
+        }
+
+            .page-header h1 {
+                font-size: 27px;
+                margin-bottom: 8px;
+            }
+
+            .page-header p {
+                color: #9299a8;
+                font-size: 14px;
+            }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.04);
+            margin-bottom: 22px;
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+        }
+
+            .section-title h3 {
+                font-size: 18px;
+            }
+
+            .section-title i {
+                color: #c5a044;
+                font-size: 19px;
+            }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 18px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+            .setting-item:last-child {
+                border-bottom: none;
+            }
+
+        .setting-info h4 {
+            font-size: 14px;
+            margin-bottom: 7px;
+        }
+
+        .setting-info p {
+            font-size: 12px;
+            color: #9299a8;
+            line-height: 1.5;
+        }
+
+        .setting-link {
+            color: #192440;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .setting-link:hover {
+                color: #c5a044;
+            }
+
+        .toggle {
+            position: relative;
+            width: 45px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+            .toggle input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: #d5d9e1;
+            border-radius: 30px;
+            transition: .3s;
+        }
+
+            .slider::before {
+                content: "";
+                position: absolute;
+                height: 18px;
+                width: 18px;
+                left: 3px;
+                bottom: 3px;
+                background: white;
+                border-radius: 50%;
+                transition: .3s;
+            }
+
+        .toggle input:checked + .slider {
+            background: #192440;
+        }
+
+            .toggle input:checked + .slider::before {
+                transform: translateX(21px);
+            }
+
+        .info-box {
+            background: #fff8e7;
+            border: 1px solid #f2dfaa;
+            color: #8c6a1c;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .btn-primary {
+            background: #192440;
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background: #293653;
+            }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .save-message {
+            display: none;
+            color: #249653;
+            font-size: 13px;
+            margin-top: 15px;
+            text-align: right;
+        }
+
+        @@media (max-width: 700px) {
+            .sidebar {
+                width: 75px;
+                padding: 25px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+                margin: 5px 10px 45px;
+            }
+
+                .logo i {
+                    font-size: 24px;
+                }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+                padding: 15px 5px;
+            }
+
+                .menu a span {
+                    display: none;
+                }
+
+            .main {
+                margin-left: 75px;
+            }
+
+            .content {
+                padding: 30px 25px;
+            }
+        }
+
+        @@media (max-width: 600px) {
+            .content {
+                padding: 25px 15px;
+            }
+
+            .topbar {
+                padding: 0 15px;
+                height: 70px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .setting-item {
+                gap: 10px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <partial name="_Sidebar" />
+
+    <!-- MAIN -->
+
+    <main class="main">
+
+        <!-- TOPBAR -->
+
+        <partial name="_Navbar" />
+
+        <!-- CONTENT -->
+
+        <div class="content">
+
+            <div class="page-header">
+                <h1>Settings</h1>
+                <p>Manage your account preferences and security settings.</p>
+            </div>
+
+            <!-- ACCOUNT SETTINGS -->
+
+            <div class="card">
+
+                <div class="section-title">
+                    <h3>Account Settings</h3>
+                    <i class="fa-solid fa-user-gear"></i>
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>My Profile</h4>
+                        <p>View and update your personal information.</p>
+                    </div>
+
+                    <a href="@profileUrl" class="setting-link">
+                        Edit Profile <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>Change Password</h4>
+                        <p>Update your account password to keep it secure.</p>
+                    </div>
+
+                    <a href="@profileUrl" class="setting-link">
+                        Change Password <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+
+                </div>
+
+            </div>
+
+            <!-- NOTIFICATION SETTINGS -->
+
+            <div class="card">
+
+                <div class="section-title">
+                    <h3>Notification Settings</h3>
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+
+                <div class="info-box">
+                    <i class="fa-solid fa-circle-info"></i>
+                    These notification preferences are currently saved in this browser only.
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>Email Notifications</h4>
+                        <p>Receive updates and important information by email.</p>
+                    </div>
+
+                    <label class="toggle">
+                        <input type="checkbox" id="emailNotifications" checked>
+                        <span class="slider"></span>
+                    </label>
+
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>New Booking Notifications</h4>
+                        <p>Get notified when a customer makes a new booking.</p>
+                    </div>
+
+                    <label class="toggle">
+                        <input type="checkbox" id="bookingNotifications" checked>
+                        <span class="slider"></span>
+                    </label>
+
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>New User Notifications</h4>
+                        <p>Get notified when a new user registers.</p>
+                    </div>
+
+                    <label class="toggle">
+                        <input type="checkbox" id="userNotifications">
+                        <span class="slider"></span>
+                    </label>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="saveNotifications">
+
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Save Preferences
+
+                    </button>
+                </div>
+
+                <p class="save-message" id="saveMessage">
+                    <i class="fa-solid fa-circle-check"></i>
+                    Preferences saved successfully!
+                </p>
+
+            </div>
+
+            <!-- SECURITY SETTINGS -->
+
+            <div class="card">
+
+                <div class="section-title">
+                    <h3>Security Settings</h3>
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>Password Security</h4>
+                        <p>Change your password regularly to protect your account.</p>
+                    </div>
+
+                    <a href="@profileUrl" class="setting-link">
+                        Manage <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+
+                </div>
+
+                <div class="setting-item">
+
+                    <div class="setting-info">
+                        <h4>Account Protection</h4>
+                        <p>Your account is protected by secure role-based authentication.</p>
+                    </div>
+
+                    <span class="setting-link">
+                        <i class="fa-solid fa-shield-halved"></i> Protected
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        const accountButton =
+            document.getElementById("accountButton");
+
+        const accountDropdown =
+            document.getElementById("accountDropdown");
+
+        accountButton.addEventListener("click", function (event) {
+
+            event.stopPropagation();
+
+            accountDropdown.classList.toggle("show");
+
+        });
+
+        document.addEventListener("click", function (event) {
+
+            if (!accountButton.contains(event.target) &&
+                !accountDropdown.contains(event.target)) {
+
+                accountDropdown.classList.remove("show");
+
+            }
+
+        });
+
+        document.addEventListener("keydown", function (event) {
+
+            if (event.key === "Escape") {
+
+                accountDropdown.classList.remove("show");
+
+            }
+
+        });
+
+        const notificationIds = [
+            "emailNotifications",
+            "bookingNotifications",
+            "userNotifications"
+        ];
+
+        notificationIds.forEach(function (id) {
+
+            const savedValue = localStorage.getItem(id);
+
+            if (savedValue !== null) {
+                document.getElementById(id).checked =
+                    savedValue === "true";
+            }
+
+        });
+
+        document.getElementById("saveNotifications")
+            .addEventListener("click", function () {
+
+                notificationIds.forEach(function (id) {
+
+                    const value =
+                        document.getElementById(id).checked;
+
+                    localStorage.setItem(id, value);
+
+                });
+
+                const message =
+                    document.getElementById("saveMessage");
+
+                message.style.display = "block";
+
+                setTimeout(function () {
+                    message.style.display = "none";
+                }, 3000);
+
+            });
+
+    </script>
+
+</body>
+</html>

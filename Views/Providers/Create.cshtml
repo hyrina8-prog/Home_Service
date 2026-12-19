@@ -1,0 +1,509 @@
+@model HomeServiceBooking.Models.AddProviderViewModel
+
+@{
+    ViewData["Title"] = "Add Provider";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Provider - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6fa;
+            color: #192440;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background: #192440;
+            color: white;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 28px 18px;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: bold;
+            color: #e3bd60;
+            margin: 5px 12px 45px;
+        }
+
+        .menu-title {
+            font-size: 11px;
+            color: #929bb0;
+            margin: 25px 12px 12px;
+            letter-spacing: 1px;
+        }
+
+        .menu a {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 15px;
+            margin-bottom: 7px;
+            color: #c7cede;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+            .menu a:hover,
+            .menu a.active {
+                background: #293653;
+                color: #e3bd60;
+            }
+
+            .menu a i {
+                width: 20px;
+                text-align: center;
+            }
+
+        .main {
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 75px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+        }
+
+        .admin {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #192440;
+        }
+
+        .admin-avatar {
+            width: 48px;
+            height: 48px;
+            background: #e3bd60;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 19px;
+        }
+
+        .content {
+            padding: 35px 40px;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+            .page-header h1 {
+                font-size: 27px;
+                margin-bottom: 8px;
+            }
+
+            .page-header p {
+                color: #9299a8;
+                font-size: 14px;
+            }
+
+        .form-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.04);
+        }
+
+        .form-title {
+            font-size: 18px;
+            margin-bottom: 25px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+            .form-group.full {
+                grid-column: 1 / -1;
+            }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #39435b;
+        }
+
+        input:not([type="checkbox"]),
+        textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #e2e5ec;
+            border-radius: 8px;
+            outline: none;
+            font-size: 13px;
+            color: #192440;
+        }
+
+            input:focus,
+            textarea:focus {
+                border-color: #c5a044;
+            }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        /* Category section */
+        .category-section {
+            border: 1px solid #e2e5ec;
+            border-radius: 10px;
+            padding: 18px;
+            background: #fcfcfd;
+        }
+
+        .category-description {
+            color: #9299a8;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .category-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px;
+            border: 1px solid #e2e5ec;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+            .category-option:hover {
+                border-color: #c5a044;
+                background: #fffdf7;
+            }
+
+            .category-option input[type="checkbox"] {
+                width: 17px;
+                height: 17px;
+                accent-color: #192440;
+                cursor: pointer;
+            }
+
+            .category-option span {
+                font-size: 13px;
+                color: #39435b;
+                font-weight: 500;
+            }
+
+        .no-category {
+            color: #9299a8;
+            font-size: 13px;
+            padding: 12px 0;
+        }
+
+        .validation {
+            color: #d64545;
+            font-size: 12px;
+        }
+
+        .validation-summary {
+            color: #d64545;
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .cancel-btn {
+            background: #eef1f7;
+            color: #394b6b;
+        }
+
+        .save-btn {
+            background: #e3bd60;
+            color: #192440;
+            border: none;
+        }
+
+            .save-btn:hover {
+                background: #c5a044;
+            }
+
+        @@media (max-width: 700px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .content {
+                padding: 25px 15px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full {
+                grid-column: auto;
+            }
+
+            .category-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <partial name="_Sidebar" />
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="admin">
+                <div class="admin-avatar">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+
+                <span>Admin</span>
+
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+
+        </header>
+
+        <div class="content">
+
+            <div class="page-header">
+                <h1>Add New Provider</h1>
+                <p>Create a new service provider account.</p>
+            </div>
+
+            <div class="form-card">
+
+                <h3 class="form-title">
+                    <i class="fa-solid fa-user-plus"></i>
+                    Provider Information
+                </h3>
+
+                <form asp-controller="Providers"
+                      asp-action="Create"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="validation-summary"></div>
+
+                    <div class="form-grid">
+
+                        <!-- Full Name -->
+                        <div class="form-group">
+
+                            <label asp-for="FullName">Full Name</label>
+
+                            <input asp-for="FullName"
+                                   placeholder="Enter full name" />
+
+                            <span asp-validation-for="FullName"
+                                  class="validation"></span>
+
+                        </div>
+
+                        <!-- Email -->
+                        <div class="form-group">
+
+                            <label asp-for="Email">Email Address</label>
+
+                            <input asp-for="Email"
+                                   type="email"
+                                   placeholder="Enter email address" />
+
+                            <span asp-validation-for="Email"
+                                  class="validation"></span>
+
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="form-group">
+
+                            <label asp-for="Phone">Phone Number</label>
+
+                            <input asp-for="Phone"
+                                   placeholder="Enter phone number" />
+
+                            <span asp-validation-for="Phone"
+                                  class="validation"></span>
+
+                        </div>
+
+                        <!-- Password -->
+                        <div class="form-group">
+
+                            <label asp-for="Password">Password</label>
+
+                            <input asp-for="Password"
+                                   type="password"
+                                   placeholder="Create password" />
+
+                            <span asp-validation-for="Password"
+                                  class="validation"></span>
+
+                        </div>
+
+                        <!-- Categories -->
+                        <div class="form-group full">
+
+                            <label>
+                                <i class="fa-solid fa-layer-group"></i>
+                                Provider Categories / Skills
+                            </label>
+
+                            <div class="category-section">
+
+                                <p class="category-description">
+                                    Select the service categories this provider can handle.
+                                    You can select more than one category.
+                                </p>
+
+                                @if (Model.CategoryOptions != null &&
+                                Model.CategoryOptions.Any())
+                                {
+                                    <div class="category-grid">
+
+                                        @foreach (var category in Model.CategoryOptions)
+                                        {
+                                            <label class="category-option">
+
+                                                <input type="checkbox"
+                                                       name="SelectedCategoryIds"
+                                                       value="@category.Value"
+                                                       checked="@category.Selected" />
+
+                                                <span>
+                                                    @category.Text
+                                                </span>
+
+                                            </label>
+                                        }
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="no-category">
+                                        No active categories found.
+                                        Please create categories first in Admin Categories.
+                                    </p>
+                                }
+
+                            </div>
+
+                            <span asp-validation-for="SelectedCategoryIds"
+                                  class="validation"></span>
+
+                        </div>
+
+                        <!-- Description -->
+                        <div class="form-group full">
+
+                            <label asp-for="Description">Description</label>
+
+                            <textarea asp-for="Description"
+                                      placeholder="Describe provider's skills and experience..."></textarea>
+
+                            <span asp-validation-for="Description"
+                                  class="validation"></span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        <a href="/Providers/Index"
+                           class="btn cancel-btn">
+                            Cancel
+                        </a>
+
+                        <button type="submit"
+                                class="btn save-btn">
+
+                            <i class="fa-solid fa-plus"></i>
+                            Add Provider
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

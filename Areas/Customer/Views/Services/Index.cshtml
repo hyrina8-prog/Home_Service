@@ -1,0 +1,136 @@
+﻿@model List<ServiceItem>
+
+@{
+    ViewData["Title"] = "Services";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var selectedCategory = ViewBag.Category as string;
+    var query = ViewBag.Query as string;
+}
+
+<!-- Services Hero -->
+<section class="services-hero">
+    <img src="~/images/Service_Hero.png" alt="Our professional home services" />
+</section>
+
+<!-- Search and Filters -->
+<section class="services-marketplace">
+    <div class="container">
+
+        <form method="get" asp-controller="Services" asp-action="Index"
+              class="services-search-bar">
+
+            <div class="services-search-input">
+                <label for="serviceSearch">Search services</label>
+                <input id="serviceSearch"
+                       type="text"
+                       name="q"
+                       value="@query"
+                       placeholder="Search services..." />
+            </div>
+
+            <div class="services-search-category">
+                <label for="serviceCategory">Category</label>
+                <select id="serviceCategory" name="category">
+                    <option value="">All Categories</option>
+                    @foreach (var category in categories)
+                    {
+                        <option value="@category"
+                                selected="@(selectedCategory == category)">
+                            @category
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Find Services →
+            </button>
+        </form>
+
+        <div class="services-layout">
+
+            <!-- Sidebar -->
+            <aside class="services-sidebar">
+
+                <div class="sidebar-heading">
+                    <h3>Filters</h3>
+                    <a asp-controller="Services"
+                       asp-action="Index">Clear All</a>
+                </div>
+
+                <div class="sidebar-group">
+                    <h4>Categories</h4>
+
+                    <a asp-action="Index"
+                       asp-route-category=""
+                       asp-route-q="@query"
+                       class="category-filter @(string.IsNullOrEmpty(selectedCategory) ? "active" : "")">
+                        <span>All Categories</span>
+                    </a>
+
+                    @foreach (var category in categories)
+                    {
+                        <a asp-action="Index"
+                           asp-route-category="@category"
+                           asp-route-q="@query"
+                           class="category-filter @(selectedCategory == category ? "active" : "")">
+                            <span>@category</span>
+                            <span class="category-arrow">›</span>
+                        </a>
+                    }
+                </div>
+
+                <div class="sidebar-note">
+                    <h4>Need help choosing?</h4>
+                    <p>Explore our services and find the right professional for your home.</p>
+                    <a asp-controller="Contact" asp-action="Index">
+                        Contact Us →
+                    </a>
+                </div>
+
+            </aside>
+
+            <!-- Service Results -->
+            <div class="services-results">
+
+                <div class="services-results-heading">
+                    <div>
+                        <span class="eyebrow">OUR PROFESSIONAL SERVICES</span>
+                        <h2>
+                            @if (!string.IsNullOrEmpty(selectedCategory))
+                            {
+                                @selectedCategory
+                            }
+                            else
+                            {
+                                @:All Services
+                            }
+                        </h2>
+                        <p>Showing @Model.Count services</p>
+                    </div>
+                </div>
+
+                @if (Model.Count > 0)
+                {
+                    <div class="service-grid">
+                        @foreach (var item in Model)
+                        {
+                            <partial name="_ServiceCard" model="item" />
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <h3>No services found</h3>
+                        <p>Try another search or choose a different category.</p>
+                        <a asp-action="Index" class="btn btn-primary">
+                            View All Services
+                        </a>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+</section>

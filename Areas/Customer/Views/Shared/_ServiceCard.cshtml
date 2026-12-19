@@ -1,0 +1,45 @@
+@model ServiceItem
+
+<article class="service-card">
+    <a asp-controller="Services" asp-action="Details" asp-route-id="@Model.Id">
+        @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+        {
+            <img src="@Model.ImagePath" alt="@Model.Name" />
+        }
+        else
+        {
+            <img src="~/images/Service_Hero.png" alt="@Model.Name" />
+        }
+    </a>
+
+    <div class="service-card-body">
+        <span class="eyebrow">@Model.Category</span>
+        <h3>
+            <a asp-controller="Services" asp-action="Details" asp-route-id="@Model.Id">
+                @Model.Name
+            </a>
+        </h3>
+
+        @if (Model.Reviews > 0)
+        {
+            <div class="rating">
+                ★ @Model.Rating.ToString("0.0")
+                <span>(@Model.Reviews reviews)</span>
+            </div>
+        }
+        else
+        {
+            <div class="rating"><span>No reviews yet</span></div>
+        }
+
+        <p>@Model.Description</p>
+
+        <div class="service-card-bottom">
+            <strong>From $@Model.Price.ToString("0.00")</strong>
+            <a class="text-link" asp-controller="Booking" asp-action="Create"
+               asp-route-serviceId="@Model.Id" asp-route-service="@Model.Name">
+                Book now →
+            </a>
+        </div>
+    </div>
+</article>

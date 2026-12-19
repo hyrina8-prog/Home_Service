@@ -1,0 +1,43 @@
+@model ContactInput
+
+@{
+    ViewData["Title"] = "Contact Us";
+}
+
+<section class="full-banner-hero contact-banner">
+    <img src="~/images/ContactUs_Hero.png" alt="Contact HomeService" />
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="contact-layout">
+            <form asp-action="Index" method="post" class="form-card">
+                @Html.AntiForgeryToken()
+                <h2>Send us a message</h2>
+                <p>Submit your question or request. Your message will be saved in the HomeService database.</p>
+
+                <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+                <label asp-for="Name">Your name *</label>
+                <input asp-for="Name" placeholder="Enter your full name" required />
+
+                <label asp-for="Email">Email address *</label>
+                <input asp-for="Email" type="email" placeholder="Enter your email" required />
+
+                <label asp-for="Subject">Subject *</label>
+                <input asp-for="Subject" placeholder="How can we help?" required />
+
+                <label asp-for="Message">Message *</label>
+                <textarea asp-for="Message" rows="5" placeholder="Write your message here..." required></textarea>
+
+                <button class="btn btn-primary" type="submit">Send message</button>
+            </form>
+
+            <div class="summary-card">
+                <h3>HomeService support</h3>
+                <p>Use this form to send a message to the HomeService team.</p>
+                <p>After submission, your message is stored in the database with a New status.</p>
+            </div>
+        </div>
+    </div>
+</section>

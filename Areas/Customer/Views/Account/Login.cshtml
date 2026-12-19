@@ -1,0 +1,64 @@
+@model LoginInput
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<section class="auth-page">
+    <div class="auth-visual">
+        <img src="~/images/Login.jpg" alt="HomeService" />
+    </div>
+
+    <div class="auth-panel">
+        <a asp-controller="Home" asp-action="Index">
+            <img class="auth-logo"
+                 src="~/images/HomeService_Logo.png"
+                 alt="HomeService" />
+        </a>
+
+        <span class="eyebrow">WELCOME BACK</span>
+
+        <h1>Log in to your account</h1>
+
+        <p>Welcome back! Please enter your details.</p>
+
+        <form asp-action="Login"
+              method="post"
+              class="auth-form">
+            <label asp-for="Email">Email address</label>
+
+            <input asp-for="Email"
+                   type="email"
+                   placeholder="Enter your email"
+                   required />
+
+            <label asp-for="Password">Password</label>
+
+            <input asp-for="Password"
+                   type="password"
+                   placeholder="Enter your password"
+                   required />
+
+            <div class="form-inline">
+                <label class="check-label">
+                    <input asp-for="RememberMe" />
+                    Remember me
+                </label>
+
+                <a asp-action="ForgotPassword">
+                    Forgot password?
+                </a>
+            </div>
+
+            <button class="btn btn-primary btn-block"
+                    type="submit">
+                Log in
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            Don't have an account?
+            <a asp-action="Register">Sign up</a>
+        </p>
+    </div>
+</section>

@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Confirm Booking";
+}
+
+<section class="section">
+    <div class="container narrow">
+
+        <div class="page-title">
+            <span class="eyebrow">STEP 2 OF 4</span>
+
+            <h1>Confirm your booking</h1>
+
+            <p>
+                Please review your service details before continuing.
+            </p>
+        </div>
+
+        <div class="summary-card">
+            <h2>Booking details</h2>
+
+            <div class="summary-line">
+                <span>Service</span>
+                <strong>
+                    @(TempData["BookingService"] ?? "Home Cleaning")
+                </strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Date</span>
+                <strong>
+                    @(TempData["BookingDate"] ?? "To be confirmed")
+                </strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Time</span>
+                <strong>
+                    @(TempData["BookingTime"] ?? "09:00 AM")
+                </strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Address</span>
+                <strong>
+                    @(TempData["BookingAddress"] ?? "Address not provided")
+                </strong>
+            </div>
+
+            <hr />
+
+            <div class="summary-line total">
+                <span>Estimated total</span>
+                <strong>$60.00</strong>
+            </div>
+
+            <a class="btn btn-primary btn-block"
+               asp-action="Payment">
+                Continue to payment
+            </a>
+
+            <a class="text-link" asp-action="Create">
+                Edit booking details
+            </a>
+        </div>
+
+    </div>
+</section>

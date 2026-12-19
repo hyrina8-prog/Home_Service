@@ -1,0 +1,56 @@
+@model List<CategoryItem>
+
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<section class="full-banner-hero category-banner">
+    <img src="~/images/Category_Hero.png" alt="Home service categories" />
+    <div class="banner-text">
+        <span class="eyebrow">EXPLORE HOME SERVICES</span>
+        <h1>Categories</h1>
+        <p>Explore our available home service categories and choose the service you need.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading">
+            <h2>Browse by categories</h2>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>No categories available</h3>
+                <p>Please check back later.</p>
+            </div>
+        }
+        else
+        {
+            <div class="category-detail-grid">
+                @foreach (var category in Model)
+                {
+                    <article class="category-detail">
+                        @if (!string.IsNullOrWhiteSpace(category.ImagePath))
+                        {
+                            <img src="@category.ImagePath" alt="@category.Name" />
+                        }
+                        else
+                        {
+                            <img src="~/images/Category_Hero.png" alt="@category.Name" />
+                        }
+                        <div>
+                            <h3>@category.Name</h3>
+                            <p>@(string.IsNullOrWhiteSpace(category.Description) ? "Explore services in this category." : category.Description)</p>
+                            <a class="text-link" asp-controller="Services" asp-action="Index"
+                               asp-route-category="@category.Name">
+                                View all services →
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

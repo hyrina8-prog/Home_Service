@@ -1,0 +1,62 @@
+@model List<BookingSummary>
+
+@{
+    ViewData["Title"] = "My Bookings";
+    var active = ViewBag.Status as string ?? "All";
+    var statuses = new[] { "All", "Pending", "Confirmed", "In Progress", "Completed", "Cancelled" };
+}
+
+<section class="section">
+    <div class="container">
+        <div class="page-title left">
+            <span class="eyebrow">YOUR ACCOUNT</span>
+            <h1>My Bookings</h1>
+            <p>Track the bookings submitted through your HomeService account.</p>
+        </div>
+
+        <div class="tabs">
+            @foreach (var status in statuses)
+            {
+                <a class="@(active == status ? "selected" : "")"
+                   asp-action="Index" asp-route-status="@status">@status</a>
+            }
+        </div>
+
+        <div class="booking-list">
+            @foreach (var booking in Model)
+            {
+                <article class="booking-card">
+                    @if (!string.IsNullOrWhiteSpace(booking.ImagePath))
+                    {
+                        <img src="@booking.ImagePath" alt="@booking.ServiceName" />
+                    }
+                    else
+                    {
+                        <img src="~/images/Service_Hero.png" alt="@booking.ServiceName" />
+                    }
+
+                    <div class="booking-main">
+                        <div class="booking-title">
+                            <h3>@booking.ServiceName</h3>
+                            <span class="status status-@booking.Status.ToLower().Replace(" ", "-")">@booking.Status</span>
+                        </div>
+                        <p>◷ @booking.Date.ToString("MMM dd, yyyy - hh:mm tt")</p>
+                        <p>⌖ @booking.Address</p>
+                        <p>Professional: @(booking.Technician ?? "Not assigned yet")</p>
+                    </div>
+
+                    <div class="booking-side">
+                        <span>Total amount</span>
+                        <strong>$@booking.Amount.ToString("0.00")</strong>
+                        <a class="btn btn-outline btn-small" asp-action="Details" asp-route-id="@booking.Id">View details</a>
+                    </div>
+                </article>
+            }
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">There are no bookings for this status yet.</div>
+        }
+    </div>
+</section>

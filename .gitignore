@@ -1,0 +1,17 @@
+﻿
+# Build files
+bin/
+obj/
+.vs/
+
+# User-specific files
+*.user
+*.suo
+
+# Local database configuration with passwords
+appsettings.json
+appsettings.Development.json
+
+# Local database files
+*.mdf
+*.ldf

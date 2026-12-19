@@ -1,0 +1,165 @@
+﻿<style>
+    /* Shared Manager-style Navbar */
+    .topbar {
+        height: 75px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 0 35px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        position: relative;
+        z-index: 1000;
+    }
+
+    .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .profile-dropdown {
+        position: relative;
+    }
+
+    .profile-button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        color: #192440;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+        .profile-button .admin-avatar {
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            background: #e3c56d;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-button .fa-chevron-down {
+            font-size: 11px;
+            color: #888;
+        }
+
+    .profile-dropdown .dropdown-menu {
+        display: none;
+        position: absolute;
+        top: 58px;
+        right: 0;
+        width: 190px;
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 10px;
+        box-shadow: 0 5px 20px rgba(0,0,0,.12);
+        padding: 8px;
+        z-index: 1100;
+    }
+
+        .profile-dropdown .dropdown-menu.show {
+            display: block;
+        }
+
+        .profile-dropdown .dropdown-menu a,
+        .profile-dropdown .dropdown-menu button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px;
+            color: #192440;
+            text-decoration: none;
+            font-size: 13px;
+            background: none;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+            .profile-dropdown .dropdown-menu a:hover,
+            .profile-dropdown .dropdown-menu button:hover {
+                background: #f4f5f9;
+                color: #c49a3e;
+            }
+
+        .profile-dropdown .dropdown-menu .logout-item {
+            color: #dc3545;
+            border-top: 1px solid #eee;
+            border-radius: 0 0 7px 7px;
+        }
+</style>
+
+<header class="topbar">
+    <div class="topbar-right">
+        <div class="profile-dropdown">
+            <button type="button"
+                    class="profile-button"
+                    aria-expanded="false"
+                    aria-controls="profileMenu"
+                    onclick="toggleProfileMenu(event)">
+                <div class="admin-avatar">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+
+                <span>
+                    @(User.IsInRole("Admin") ? "Admin" :
+                        User.IsInRole("Manager") ? "Manager" : "Provider")
+                </span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+
+            <div class="dropdown-menu" id="profileMenu">
+                <a asp-controller="Dashboard" asp-action="Profile">
+                    <i class="fa-solid fa-user"></i>
+                    My Profile
+                </a>
+
+                <a asp-controller="Dashboard" asp-action="Settings">
+                    <i class="fa-solid fa-gear"></i>
+                    Settings
+                </a>
+
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="logout-item">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<script>
+    function toggleProfileMenu(event) {
+        event.stopPropagation();
+
+        const menu = document.getElementById("profileMenu");
+        const button = document.querySelector(".profile-button");
+        const isOpen = menu.classList.toggle("show");
+
+        button.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+
+    document.addEventListener("click", function (event) {
+        const dropdown = document.querySelector(".profile-dropdown");
+        const menu = document.getElementById("profileMenu");
+        const button = document.querySelector(".profile-button");
+
+        if (dropdown && menu && !dropdown.contains(event.target)) {
+            menu.classList.remove("show");
+            button?.setAttribute("aria-expanded", "false");
+        }
+    });
+</script>

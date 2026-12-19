@@ -1,0 +1,92 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string controller, string action = "Index") =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<aside class="sidebar">
+    <div class="logo">
+        <i class="fa-solid fa-house-chimney-user"></i>
+        <div class="logo-text">
+            <span>HomeService</span>
+            <small>Book. Manage. Relax</small>
+        </div>
+    </div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <nav class="menu">
+            <a asp-controller="Dashboard" asp-action="Index" class="@Active("Dashboard")"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+            <a asp-controller="Users" asp-action="Index" class="@Active("Users")"><i class="fa-solid fa-users"></i><span>User</span></a>
+            <a asp-controller="Providers" asp-action="Index" class="@Active("Providers")"><i class="fa-solid fa-user-tie"></i><span>Providers</span></a>
+            <a asp-controller="Categories" asp-action="Index" class="@Active("Categories")"><i class="fa-solid fa-shapes"></i><span>Categories</span></a>
+            <a asp-controller="Services" asp-action="Index" class="@Active("Services")"><i class="fa-solid fa-toolbox"></i><span>Service</span></a>
+            <a asp-controller="Bookings" asp-action="Index" class="@Active("Bookings")"><i class="fa-solid fa-calendar-check"></i><span>Bookings</span></a>
+            <a asp-controller="Reviews" asp-action="Index" class="@Active("Reviews")"><i class="fa-solid fa-star"></i><span>Reviews</span></a>
+           <div class="menu-title">ACCOUNT</div>
+
+            <nav class="menu">
+                <a asp-controller="Dashboard"
+                   asp-action="Profile"
+                   class="@Active("Dashboard", "Profile")">
+                    <i class="fa-solid fa-user"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a asp-controller="Dashboard"
+                   asp-action="Settings"
+                   class="@Active("Dashboard", "Settings")">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+        </nav>
+    }
+
+    @if (User.IsInRole("Manager"))
+    {
+        <div class="menu-title">MANAGER MENU</div>
+        <nav class="menu">
+            <a asp-controller="Manager" asp-action="Index" class="@Active("Manager")"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+            <a asp-controller="Bookings" asp-action="Index" class="@Active("Bookings")"><i class="fa-solid fa-calendar-check"></i><span>Bookings</span></a>
+            <a asp-controller="ProviderAvailability" asp-action="Index" class="@Active("ProviderAvailability")"><i class="fa-solid fa-calendar-days"></i><span>Provider Availability</span></a>
+            <a asp-controller="LeaveRequests" asp-action="Index" class="@Active("LeaveRequests")"><i class="fa-solid fa-calendar-minus"></i><span>Leave Requests</span></a>
+            <a asp-controller="AssignProviders" asp-action="Index" class="@Active("AssignProviders")"><i class="fa-solid fa-user-plus"></i><span>Assign Providers</span></a>
+            <a asp-controller="ServiceProgress" asp-action="Index" class="@Active("ServiceProgress")"><i class="fa-solid fa-list-check"></i><span>Service Progress</span></a>
+            <a asp-controller="Payments" asp-action="Index" class="@Active("Payments")"><i class="fa-solid fa-credit-card"></i><span>Payments</span></a>
+            <a asp-controller="Reports" asp-action="Index" class="@Active("Reports")"><i class="fa-solid fa-chart-column"></i><span>Reports</span></a>
+
+            <div class="menu-title">ACCOUNT</div>
+
+            <nav class="menu">
+                <a asp-controller="Dashboard"
+                   asp-action="Profile"
+                   class="@Active("Dashboard", "Profile")">
+                    <i class="fa-solid fa-user"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a asp-controller="Dashboard"
+                   asp-action="Settings"
+                   class="@Active("Dashboard", "Settings")">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </nav>
+    }
+
+    @if (User.IsInRole("Provider"))
+    {
+        <div class="menu-title">PROVIDER MENU</div>
+        <nav class="menu">
+            <a asp-controller="ProviderDashboard" asp-action="Index" class="@Active("ProviderDashboard")"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+            <a asp-controller="ProviderBookings" asp-action="Index" class="@Active("ProviderBookings")"><i class="fa-solid fa-calendar-check"></i><span>My Bookings</span></a>
+            <a asp-controller="ProviderAvailability" asp-action="Index" class="@Active("ProviderAvailability")"><i class="fa-solid fa-calendar-days"></i><span>My Availability</span></a>
+            <a asp-controller="LeaveRequests" asp-action="Index" class="@Active("LeaveRequests")"><i class="fa-solid fa-calendar-minus"></i><span>My Leave Requests</span></a>
+        </nav>
+    }
+</aside>

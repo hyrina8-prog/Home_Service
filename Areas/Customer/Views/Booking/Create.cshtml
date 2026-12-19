@@ -1,0 +1,106 @@
+@model BookingInput
+
+@{
+    ViewData["Title"] = "Book Service";
+}
+
+<div class="container breadcrumb">
+    Home / Book Services
+</div>
+
+<section class="section">
+    <div class="container booking-layout">
+
+        <div>
+            <div class="page-title left">
+                <span class="eyebrow">BOOK YOUR SERVICE</span>
+
+                <h1>Book Service</h1>
+
+                <p>
+                    Fill in the details to book your service.
+                </p>
+            </div>
+
+            <div class="progress-steps">
+                <span class="active">1. Booking details</span>
+                <span>2. Confirmation</span>
+                <span>3. Payment</span>
+                <span>4. Complete</span>
+            </div>
+
+            <form asp-action="Create"
+                  method="post"
+                  class="form-card">
+                <div asp-validation-summary="ModelOnly"
+                     class="validation">
+                </div>
+
+                <h2>Service information</h2>
+
+                <label asp-for="ServiceName">Service</label>
+                <input asp-for="ServiceName" readonly />
+                <input asp-for="ServiceId" type="hidden" />
+
+                <label asp-for="Address">Service address</label>
+                <input asp-for="Address"
+                       placeholder="Street, district, Phnom Penh"
+                       required />
+
+                <label asp-for="Date">Select date</label>
+                <input asp-for="Date"
+                       type="date"
+                       min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+
+                <label asp-for="Time">Select time</label>
+                <select asp-for="Time">
+                    <option>09:00 AM</option>
+                    <option>10:00 AM</option>
+                    <option>01:00 PM</option>
+                    <option>02:00 PM</option>
+                    <option>03:00 PM</option>
+                </select>
+
+                <label asp-for="Instructions">
+                    Special instructions (optional)
+                </label>
+
+                <textarea asp-for="Instructions"
+                          rows="4"
+                          maxlength="200"
+                          placeholder="Enter any special instructions..."></textarea>
+
+                <button class="btn btn-primary"
+                        type="submit">
+                    Continue to confirmation
+                </button>
+            </form>
+        </div>
+
+        <aside class="summary-card">
+            <h3>Booking summary</h3>
+
+            <p>
+                <strong>@Model.ServiceName</strong>
+            </p>
+
+            <div class="summary-line">
+                <span>Service</span>
+                <strong>$60.00</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Service fee</span>
+                <strong>$0.00</strong>
+            </div>
+
+            <hr />
+
+            <div class="summary-line total">
+                <span>Total</span>
+                <strong>$60.00</strong>
+            </div>
+        </aside>
+
+    </div>
+</section>

@@ -1,0 +1,31 @@
+@model BookingSummary
+
+@{
+    ViewData["Title"] = "Booking Details";
+}
+
+<div class="container breadcrumb">
+    <a asp-action="Index">My bookings</a> / Booking details
+</div>
+
+<section class="section">
+    <div class="container narrow">
+        <div class="page-title left">
+            <span class="eyebrow">BOOKING INFORMATION</span>
+            <h1>Booking details</h1>
+        </div>
+
+        <div class="summary-card">
+            <div class="booking-title">
+                <h2>@Model.ServiceName</h2>
+                <span class="status">@Model.Status</span>
+            </div>
+            <div class="summary-line"><span>Booking ID</span><strong>@Model.Id</strong></div>
+            <div class="summary-line"><span>Date &amp; time</span><strong>@Model.Date.ToString("dd MMM yyyy - hh:mm tt")</strong></div>
+            <div class="summary-line"><span>Address</span><strong>@Model.Address</strong></div>
+            <div class="summary-line"><span>Professional</span><strong>@(Model.Technician ?? "Not assigned yet")</strong></div>
+            <div class="summary-line total"><span>Total amount</span><strong>$@Model.Amount.ToString("0.00")</strong></div>
+            <a class="text-link" asp-action="Index">Back to my bookings</a>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,653 @@
+@model IEnumerable<HomeServiceBooking.Models.ProviderLeaveRequest>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Leave Requests";
+
+    var requests = Model?.ToList()
+        ?? new List<HomeServiceBooking.Models.ProviderLeaveRequest>();
+
+    var pendingCount = requests.Count(r => r.Status == "Pending");
+    var approvedCount = requests.Count(r => r.Status == "Approved");
+    var rejectedCount = requests.Count(r => r.Status == "Rejected");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Leave Requests - HomeService</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f5f9;
+            color: #192440;
+        }
+
+        
+
+        /* MAIN */
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            height: 75px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+
+        .profile-dropdown {
+            position: relative;
+        }
+
+        .profile-button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: #192440;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .admin-avatar {
+            width: 43px;
+            height: 43px;
+            background: #e3c56d;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-button .fa-chevron-down {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 58px;
+            right: 0;
+            width: 190px;
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,.12);
+            padding: 8px;
+            z-index: 1000;
+        }
+
+            .dropdown-menu.show {
+                display: block;
+            }
+
+            .dropdown-menu a,
+            .dropdown-menu button {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                width: 100%;
+                padding: 12px;
+                color: #192440;
+                text-decoration: none;
+                font-size: 13px;
+                background: none;
+                border: none;
+                border-radius: 7px;
+                cursor: pointer;
+                text-align: left;
+            }
+
+                .dropdown-menu a:hover,
+                .dropdown-menu button:hover {
+                    background: #f4f5f9;
+                    color: #c49a3e;
+                }
+
+            .dropdown-menu .logout-item {
+                color: #dc3545;
+                border-top: 1px solid #eee;
+                border-radius: 0 0 7px 7px;
+            }
+
+        /* CONTENT */
+        .content {
+            padding: 30px 35px;
+        }
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+            .page-heading h1 {
+                font-size: 25px;
+                margin-bottom: 8px;
+            }
+
+            .page-heading p {
+                font-size: 14px;
+                color: #888;
+            }
+
+        /* SUMMARY */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 11px;
+            padding: 20px;
+        }
+
+        .summary-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .summary-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #fff4df;
+            color: #c49a3e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .summary-card h4 {
+            font-size: 13px;
+            color: #555;
+        }
+
+        .summary-card h2 {
+            font-size: 27px;
+            padding-left: 52px;
+        }
+
+        .summary-card small {
+            display: block;
+            padding-left: 52px;
+            color: #aaa;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        /* TABLE */
+        .table-section {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 11px;
+            overflow: hidden;
+        }
+
+        .section-heading {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .section-heading h2 {
+                font-size: 18px;
+            }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            min-width: 1000px;
+        }
+
+        th, td {
+            padding: 16px 18px;
+            border-bottom: 1px solid #eee;
+            font-size: 12px;
+            vertical-align: top;
+        }
+
+        th {
+            color: #192440;
+            background: #fafafa;
+        }
+
+        td {
+            color: #777;
+        }
+
+        .provider-name {
+            color: #192440;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .pending {
+            background: #fff4df;
+            color: #a77c21;
+        }
+
+        .approved {
+            background: #e4f7ed;
+            color: #23965a;
+        }
+
+        .rejected {
+            background: #fdeaea;
+            color: #d64b4b;
+        }
+
+        .note-input {
+            width: 180px;
+            min-height: 65px;
+            padding: 9px 10px;
+            border: 1px solid #d9deea;
+            border-radius: 7px;
+            font-size: 12px;
+            resize: vertical;
+            outline: none;
+        }
+
+            .note-input:focus {
+                border-color: #c49a3e;
+            }
+
+        .action-buttons {
+            display: flex;
+            gap: 7px;
+            margin-top: 8px;
+        }
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 11px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+
+        .approve-btn {
+            background: #e4f7ed;
+            color: #23965a;
+        }
+
+            .approve-btn:hover {
+                background: #23965a;
+                color: white;
+            }
+
+        .reject-btn {
+            background: #fdeaea;
+            color: #d64b4b;
+        }
+
+            .reject-btn:hover {
+                background: #d64b4b;
+                color: white;
+            }
+
+        .action-btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 55px 15px;
+            color: #999;
+            font-size: 13px;
+        }
+
+            .empty-state i {
+                display: block;
+                color: #c49a3e;
+                font-size: 30px;
+                margin-bottom: 14px;
+            }
+
+            .empty-state strong {
+                display: block;
+                color: #192440;
+                margin-bottom: 8px;
+            }
+
+        /* RESPONSIVE */
+        @@media(max-width: 1100px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media(max-width: 700px) {
+            .sidebar {
+                width: 75px;
+                padding: 25px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+            }
+
+                .logo i {
+                    font-size: 24px;
+                }
+
+            .menu-title,
+            .menu a span {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+            }
+
+            .main-content {
+                margin-left: 75px;
+            }
+
+            .content {
+                padding: 20px 12px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <partial name="_Sidebar" />
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <partial name="_Navbar" />
+
+        <!-- PAGE CONTENT -->
+        <div class="content">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Leave Requests</h1>
+                    <p>Review and manage provider leave requests.</p>
+                </div>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <h4>Pending Requests</h4>
+                    </div>
+
+                    <h2>@pendingCount</h2>
+                    <small>Waiting for manager review</small>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <h4>Approved Requests</h4>
+                    </div>
+
+                    <h2>@approvedCount</h2>
+                    <small>Approved leave requests</small>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-top">
+                        <div class="summary-icon">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </div>
+                        <h4>Rejected Requests</h4>
+                    </div>
+
+                    <h2>@rejectedCount</h2>
+                    <small>Rejected leave requests</small>
+                </div>
+
+            </div>
+
+            <!-- LEAVE REQUESTS TABLE -->
+            <section class="table-section">
+
+                <div class="section-heading">
+                    <h2>Provider Leave Requests</h2>
+                </div>
+
+                @if (requests.Any())
+                {
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>PROVIDER</th>
+                                    <th>LEAVE PERIOD</th>
+                                    <th>REASON</th>
+                                    <th>REQUESTED AT</th>
+                                    <th>STATUS</th>
+                                    <th>MANAGER REVIEW</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var request in requests)
+                                {
+                                    <tr>
+                                        <td class="provider-name">
+                                            Provider #@request.ProviderID
+                                        </td>
+
+                                        <td>
+                                            <strong>
+                                                @request.StartDate.ToString("dd MMM yyyy")
+                                            </strong>
+                                            <br />
+                                            <span>
+                                                to @request.EndDate.ToString("dd MMM yyyy")
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @request.Reason
+                                        </td>
+
+                                        <td>
+                                            @request.RequestedAt.ToString("dd MMM yyyy")
+                                        </td>
+
+                                        <td>
+                                            @if (request.Status == "Pending")
+                                            {
+                                                <span class="status-badge pending">
+                                                    Pending
+                                                </span>
+                                            }
+                                            else if (request.Status == "Approved")
+                                            {
+                                                <span class="status-badge approved">
+                                                    Approved
+                                                </span>
+                                            }
+                                            else if (request.Status == "Rejected")
+                                            {
+                                                <span class="status-badge rejected">
+                                                    Rejected
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge">
+                                                    @request.Status
+                                                </span>
+                                            }
+
+                                            @if (request.ReviewedAt.HasValue)
+                                            {
+                                                <br />
+                                                <small>
+                                                    Reviewed:
+                                                    @request.ReviewedAt.Value.ToString("dd MMM yyyy")
+                                                </small>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @if (request.Status == "Pending")
+                                            {
+                                                <form method="post"
+                                                      asp-controller="LeaveRequests"
+                                                      asp-action="Approve"
+                                                      asp-route-id="@request.LeaveRequestID">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <textarea name="managerNote"
+                                                              class="note-input"
+                                                              placeholder="Manager note (optional)"></textarea>
+
+                                                    <div class="action-buttons">
+                                                        <button type="submit"
+                                                                class="action-btn approve-btn"
+                                                                onclick="return confirm('Approve this leave request?')">
+                                                            <i class="fa-solid fa-check"></i>
+                                                            Approve
+                                                        </button>
+                                                    </div>
+                                                </form>
+
+                                                <form method="post"
+                                                      asp-controller="LeaveRequests"
+                                                      asp-action="Reject"
+                                                      asp-route-id="@request.LeaveRequestID">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <textarea name="managerNote"
+                                                              class="note-input"
+                                                              placeholder="Reason for rejection (optional)"></textarea>
+
+                                                    <div class="action-buttons">
+                                                        <button type="submit"
+                                                                class="action-btn reject-btn"
+                                                                onclick="return confirm('Reject this leave request?')">
+                                                            <i class="fa-solid fa-xmark"></i>
+                                                            Reject
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span>
+                                                    @(string.IsNullOrWhiteSpace(request.ManagerNote)
+                                                        ? "No manager note"
+                                                        : request.ManagerNote)
+                                                </span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fa-regular fa-calendar-xmark"></i>
+                        <strong>No Leave Requests</strong>
+                        <p>Provider leave requests will appear here.</p>
+                    </div>
+                }
+
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        function toggleProfileMenu() {
+            document.getElementById("profileMenu")
+                .classList.toggle("show");
+        }
+
+        document.addEventListener("click", function (event) {
+            const dropdown = document.querySelector(".profile-dropdown");
+
+            if (dropdown && !dropdown.contains(event.target)) {
+                document.getElementById("profileMenu")
+                    .classList.remove("show");
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,196 @@
+﻿@model HomeServiceBooking.Models.Category
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Add Category";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Add Category - HomeService</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .form-container {
+            background: white;
+            width: 100%;
+            max-width: 650px;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.06);
+        }
+
+        h2 {
+            color: #192440;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #8992a6;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            color: #192440;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dfe3eb;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+            input:focus, textarea:focus {
+                border-color: #e3bd60;
+            }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #192440;
+        }
+
+            .checkbox-group input {
+                width: 17px;
+                height: 17px;
+                accent-color: #192440;
+            }
+
+        .text-danger {
+            color: #dc3545;
+            font-size: 13px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .btn-back {
+            background: #eef0f5;
+            color: #192440;
+        }
+
+        .btn-save {
+            background: #e3bd60;
+            color: #192440;
+        }
+
+            .btn-save:hover {
+                background: #d5ad4e;
+            }
+    </style>
+</head>
+
+<body>
+    <div class="form-container">
+
+        <h2>Add New Category</h2>
+        <p class="subtitle">
+            Create a new home service category.
+        </p>
+
+        <form asp-controller="Categories"
+              asp-action="Create"
+              method="post"
+              enctype="multipart/form-data">
+
+            <div class="form-group">
+                <label asp-for="CategoryName">Category Name</label>
+
+                <input asp-for="CategoryName"
+                       type="text"
+                       placeholder="Enter category name" />
+
+                <span asp-validation-for="CategoryName"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description">Description</label>
+
+                <textarea asp-for="Description"
+                          placeholder="Enter category description"></textarea>
+
+                <span asp-validation-for="Description"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label>Category Image</label>
+                <input type="file"
+                       name="imageFile"
+                       accept=".jpg,.jpeg,.png,.webp" />
+                <small>JPG, PNG or WEBP (Maximum 5 MB)</small>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input asp-for="IsActive" type="checkbox" />
+                <label asp-for="IsActive">Active Category</label>
+            </div>
+
+            <div class="buttons">
+                <a asp-controller="Categories"
+                   asp-action="Index"
+                   class="btn btn-back">
+                    Cancel
+                </a>
+
+                <button type="submit" class="btn btn-save">
+                    Save Category
+                </button>
+            </div>
+
+        </form>
+    </div>
+</body>
+</html>

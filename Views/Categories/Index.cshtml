@@ -1,0 +1,1081 @@
+@model IEnumerable<HomeServiceBooking.Models.Category>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Categories Management";
+
+    var total = Model.Count();
+    var active = Model.Count(c => c.IsActive);
+    var inactive = total - active;
+    var activeRate = total == 0 ? 0 : (active * 100.0 / total);
+    var serviceCounts = ViewBag.ServiceCounts as Dictionary<int, int>;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Categories Management - HomeService</title>
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #192440;
+        }
+
+
+
+        /* Topbar */
+        .topbar {
+            height: 74px;
+            background: white;
+            position: fixed;
+            top: 0;
+            left: 250px;
+            right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px #00000008;
+            z-index: 10;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .notification {
+            color: #192440;
+            font-size: 19px;
+            position: relative;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 1px solid #edf0f5;
+            padding-left: 22px;
+            font-weight: bold;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            background: #e3bd60;
+            color: #192440;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        /* Main */
+        .main {
+            margin-left: 250px;
+            padding: 110px 35px 35px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+            .page-header h1 {
+                margin: 0 0 8px;
+                font-size: 27px;
+            }
+
+            .page-header p {
+                color: #929bb0;
+                margin: 0;
+                font-size: 14px;
+            }
+
+        .add-btn {
+            background: #e3bd60;
+            color: #192440;
+            padding: 13px 20px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: .2s;
+        }
+
+            .add-btn:hover {
+                background: #d3aa4e;
+            }
+
+        /* Summary Cards */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000008;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .stat-card p {
+                color: #929bb0;
+                margin: 0 0 10px;
+                font-size: 13px;
+            }
+
+            .stat-card h2 {
+                margin: 0;
+                font-size: 27px;
+            }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #f7efd9;
+            color: #b8953e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+        }
+
+        /* Table */
+        .table-card {
+            background: white;
+            padding: 23px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px #00000008;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+            .table-header h3 {
+                margin: 0;
+                font-size: 17px;
+            }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            flex: 1;
+            position: relative;
+        }
+
+            .search-box i {
+                position: absolute;
+                left: 14px;
+                top: 13px;
+                color: #929bb0;
+            }
+
+        .search {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            outline: none;
+        }
+
+            .search:focus,
+            .filter-select:focus {
+                border-color: #e3bd60;
+            }
+
+        .filter-select {
+            padding: 11px 15px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            background: white;
+            color: #192440;
+            min-width: 145px;
+            outline: none;
+        }
+
+        .clear-btn {
+            padding: 11px 16px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            background: white;
+            color: #192440;
+            cursor: pointer;
+        }
+
+            .clear-btn:hover {
+                background: #f4f6fa;
+            }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th {
+            text-align: left;
+            color: #929bb0;
+            font-size: 12px;
+            padding: 15px 12px;
+            background: #f8f9fc;
+        }
+
+        td {
+            padding: 17px 12px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #fafbfe;
+        }
+
+        .category-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: #f7efd9;
+            color: #b8953e;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+            .category-icon img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        .category-name {
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .status {
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active-status {
+            background: #e4f7ed;
+            color: #23965a;
+        }
+
+        .inactive-status {
+            background: #fdeaea;
+            color: #d64b4b;
+        }
+
+        .action-icon {
+            color: #929bb0;
+            font-size: 17px;
+        }
+
+        .edit-category-btn {
+            border: none;
+            background: transparent;
+            color: #b8953e;
+            font-size: 17px;
+            cursor: pointer;
+            padding: 7px 9px;
+            border-radius: 7px;
+        }
+
+        /* Delete Category Button */
+        .delete-category-btn {
+            border: none;
+            background: transparent;
+            color: #dc3545;
+            font-size: 17px;
+            cursor: pointer;
+            padding: 7px 9px;
+            border-radius: 7px;
+            margin-left: 5px;
+            transition: 0.2s;
+        }
+
+            .delete-category-btn:hover {
+                background: #fdeaea;
+                color: #bb2d3b;
+            }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #929bb0;
+        }
+
+        .table-footer {
+            color: #929bb0;
+            font-size: 12px;
+            margin-top: 17px;
+        }
+
+
+        /* Add Category Modal */
+        .add-btn {
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 36, 64, .58);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .category-modal {
+            background: #fff;
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 30px;
+            box-shadow: 0 18px 55px rgba(0, 0, 0, .20);
+            animation: modalFadeIn .2s ease-out;
+        }
+
+        @@keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+            .modal-header h2 {
+                margin: 0 0 7px;
+                font-size: 22px;
+                color: #192440;
+            }
+
+            .modal-header p {
+                margin: 0;
+                color: #929bb0;
+                font-size: 13px;
+            }
+
+        .modal-close {
+            border: none;
+            background: #f1f3f7;
+            color: #192440;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .modal-form-group {
+            margin-bottom: 20px;
+        }
+
+            .modal-form-group label {
+                display: block;
+                color: #192440;
+                font-weight: 600;
+                font-size: 14px;
+                margin-bottom: 9px;
+            }
+
+        .modal-input, .modal-textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #e1e5ed;
+            border-radius: 8px;
+            outline: none;
+            color: #192440;
+            font-size: 14px;
+            font-family: Arial, sans-serif;
+        }
+
+            .modal-input:focus, .modal-textarea:focus {
+                border-color: #e3bd60;
+                box-shadow: 0 0 0 3px rgba(227, 189, 96, .14);
+            }
+
+        .modal-textarea {
+            min-height: 115px;
+            resize: vertical;
+        }
+
+        .modal-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #192440;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+            .modal-checkbox input[type="checkbox"] {
+                width: 17px;
+                height: 17px;
+                accent-color: #192440;
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .modal-cancel, .modal-save {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 19px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-cancel {
+            background: #eef0f5;
+            color: #192440;
+        }
+
+        .modal-save {
+            background: #e3bd60;
+            color: #192440;
+        }
+
+            .modal-save:hover {
+                background: #d3aa4e;
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        @@media(max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media(max-width: 700px) {
+            .sidebar {
+                width: 75px;
+                padding: 20px 10px;
+            }
+
+            .logo {
+                font-size: 0;
+                margin: 10px;
+            }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu a {
+                justify-content: center;
+                padding: 14px 5px;
+                font-size: 0;
+            }
+
+                .menu a i {
+                    font-size: 17px;
+                }
+
+            .topbar {
+                left: 75px;
+                padding: 0 15px;
+            }
+
+            .main {
+                margin-left: 75px;
+                padding: 100px 15px 25px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-wrap: wrap;
+            }
+
+            .search-box {
+                flex-basis: 100%;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <partial name="_Sidebar" />
+
+    <header class="topbar">
+        <div class="topbar-right">
+            <div class="notification">
+                <i class="fa-regular fa-bell"></i>
+            </div>
+
+            <div class="admin-profile">
+                <div class="avatar">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <span>Admin</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+
+        <div class="page-header">
+            <div>
+                <h1>Categories Management</h1>
+                <p>Manage and organize your home service categories.</p>
+            </div>
+
+            <button type="button" class="add-btn" id="openCategoryModal">
+                <i class="fa-solid fa-plus"></i> Add Category
+            </button>
+        </div>
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <div>
+                    <p>Total Categories</p>
+                    <h2>@total</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div>
+                    <p>Active Categories</p>
+                    <h2>@active</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div>
+                    <p>Inactive Categories</p>
+                    <h2>@inactive</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div>
+                    <p>Active Rate</p>
+                    <h2>@activeRate.ToString("0")%</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="table-card">
+
+            <div class="table-header">
+                <h3>All Categories</h3>
+            </div>
+
+            <div class="filters">
+
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text"
+                           id="searchInput"
+                           class="search"
+                           placeholder="Search category name or description..." />
+                </div>
+
+                <select id="statusFilter" class="filter-select">
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+
+                <button type="button" id="clearBtn" class="clear-btn">
+                    <i class="fa-solid fa-rotate-left"></i> Clear
+                </button>
+
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CATEGORY NAME</th>
+                            <th>DESCRIPTION</th>
+                            <th>TOTAL SERVICES</th>
+                            <th>STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="categoryTable">
+
+                        @if (Model.Any())
+                        {
+                            @foreach (var category in Model)
+                            {
+                                <tr data-status="@(category.IsActive ? "active" : "inactive")">
+                                    <td>
+                                        <div class="category-name">
+                                            <span class="category-icon">
+                                                @if (!string.IsNullOrWhiteSpace(category.ImagePath))
+                                                {
+                                                    <img src="@category.ImagePath" alt="@category.CategoryName" />
+                                                }
+                                                else
+                                                {
+                                                    <i class="fa-solid fa-layer-group"></i>
+                                                }
+                                            </span>
+                                            @category.CategoryName
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(category.Description)
+                                            ? "No description"
+                                            : category.Description)
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            @(serviceCounts != null && serviceCounts.ContainsKey(category.CategoryID)
+                                                ? serviceCounts[category.CategoryID]
+                                                : 0)
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        @if (category.IsActive)
+                                        {
+                                            <span class="status active-status">
+                                                <i class="fa-solid fa-circle-check"></i>
+                                                Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status inactive-status">
+                                                <i class="fa-solid fa-circle-xmark"></i>
+                                                Inactive
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <button type="button"
+                                                class="edit-category-btn"
+                                                title="Edit Category"
+                                                data-id="@category.CategoryID"
+                                                data-name="@category.CategoryName"
+                                                data-description="@category.Description"
+                                                data-active="@category.IsActive">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </button>
+
+                                        <button type="button"
+                                                class="delete-category-btn"
+                                                title="Delete Category"
+                                                data-id="@category.CategoryID"
+                                                data-name="@category.CategoryName">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="empty">
+                                    <i class="fa-solid fa-folder-open"></i>
+                                    <p>No categories found.</p>
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer" id="resultCount">
+                Showing @total categories
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- Add Category Modal -->
+    <div class="modal-overlay" id="categoryModal" aria-hidden="true">
+        <div class="category-modal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+            <div class="modal-header">
+                <div>
+                    <h2 id="categoryModalTitle">Add New Category</h2>
+                    <p>Create a new home service category.</p>
+                </div>
+                <button type="button" class="modal-close" id="closeCategoryModal" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form action="/Categories/Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-form-group">
+                    <label for="CategoryName">Category Name</label>
+                    <input type="text" id="CategoryName" name="CategoryName"
+                           class="modal-input" maxlength="100"
+                           placeholder="Enter category name" required />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="Description">Description</label>
+                    <textarea id="Description" name="Description"
+                              class="modal-textarea" maxlength="500"
+                              placeholder="Enter category description"></textarea>
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="CategoryImageFile">Category Image</label>
+                    <input type="file" id="CategoryImageFile" name="imageFile"
+                           class="modal-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                    <small style="display:block; margin-top:6px; color:#929bb0;">Allowed: JPG, PNG, WEBP (maximum 5 MB).</small>
+                </div>
+
+                <div class="modal-checkbox">
+                    <input type="checkbox" id="IsActive" name="IsActive" value="true" checked />
+                    <input type="hidden" name="IsActive" value="false" />
+                    <label for="IsActive">Active Category</label>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="modal-cancel" id="cancelCategoryModal">Cancel</button>
+                    <button type="submit" class="modal-save">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Category
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Edit Category Modal -->
+    <div class="modal-overlay" id="editCategoryModal" aria-hidden="true">
+        <div class="category-modal" role="dialog" aria-modal="true" aria-labelledby="editCategoryModalTitle">
+            <div class="modal-header">
+                <div>
+                    <h2 id="editCategoryModalTitle">Edit Category</h2>
+                    <p>Update your category information.</p>
+                </div>
+                <button type="button" class="modal-close" id="closeEditCategoryModal" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form action="/Categories/Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" id="EditCategoryID" name="CategoryID" />
+
+                <div class="modal-form-group">
+                    <label for="EditCategoryName">Category Name</label>
+                    <input type="text" id="EditCategoryName" name="CategoryName"
+                           class="modal-input" maxlength="100"
+                           placeholder="Enter category name" required />
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="EditDescription">Description</label>
+                    <textarea id="EditDescription" name="Description"
+                              class="modal-textarea" maxlength="500"
+                              placeholder="Enter category description"></textarea>
+                </div>
+
+                <div class="modal-form-group">
+                    <label for="EditCategoryImageFile">Change Category Image</label>
+                    <input type="file" id="EditCategoryImageFile" name="imageFile"
+                           class="modal-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                    <small style="display:block; margin-top:6px; color:#929bb0;">Choose a new image only if you want to replace the current one. JPG, PNG, WEBP; maximum 5 MB.</small>
+                </div>
+
+                <div class="modal-checkbox">
+                    <input type="checkbox" id="EditIsActive" name="IsActive" value="true" />
+                    <input type="hidden" name="IsActive" value="false" />
+                    <label for="EditIsActive">Active Category</label>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="modal-cancel" id="cancelEditCategoryModal">Cancel</button>
+                    <button type="submit" class="modal-save">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Delete Category Confirmation Modal -->
+    <div class="modal-overlay" id="deleteCategoryModal" aria-hidden="true">
+        <div class="category-modal" role="dialog" aria-modal="true"
+             aria-labelledby="deleteCategoryModalTitle"
+             style="max-width: 430px; text-align: center;">
+
+            <div style="font-size: 42px; color: #d9534f; margin-bottom: 15px;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+
+            <h2 id="deleteCategoryModalTitle">Delete Category?</h2>
+
+            <p style="color: #929bb0; font-size: 14px; line-height: 1.6;">
+                Are you sure you want to delete
+                <strong id="deleteCategoryName" style="color: #192440;"></strong>?
+                This action cannot be undone.
+            </p>
+
+            <form action="/Categories/Delete" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" id="deleteCategoryID" name="id" />
+
+                <div class="modal-actions" style="justify-content: center;">
+                    <button type="button" class="modal-cancel"
+                            id="cancelDeleteCategory">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="modal-save"
+                            style="background: #d9534f; color: white;">
+                        <i class="fa-solid fa-trash"></i> Confirm Delete
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        const searchInput = document.getElementById("searchInput");
+        const statusFilter = document.getElementById("statusFilter");
+        const clearBtn = document.getElementById("clearBtn");
+        const rows = document.querySelectorAll("#categoryTable tr[data-status]");
+        const resultCount = document.getElementById("resultCount");
+
+        function filterCategories() {
+            const keyword = searchInput.value.toLowerCase();
+            const status = statusFilter.value;
+
+            let visible = 0;
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                const rowStatus = row.dataset.status;
+
+                const matchesSearch = text.includes(keyword);
+                const matchesStatus = status === "all" || rowStatus === status;
+
+                if (matchesSearch && matchesStatus) {
+                    row.style.display = "";
+                    visible++;
+                } else {
+                    row.style.display = "none";
+                }
+            });
+
+            resultCount.innerText = "Showing " + visible + " categories";
+        }
+
+        searchInput.addEventListener("input", filterCategories);
+        statusFilter.addEventListener("change", filterCategories);
+
+        clearBtn.addEventListener("click", function () {
+            searchInput.value = "";
+            statusFilter.value = "all";
+            filterCategories();
+        });
+
+
+        // Edit Category Modal
+        const editCategoryModal = document.getElementById("editCategoryModal");
+        const closeEditCategoryModal = document.getElementById("closeEditCategoryModal");
+        const cancelEditCategoryModal = document.getElementById("cancelEditCategoryModal");
+
+        document.querySelectorAll(".edit-category-btn").forEach(button => {
+            button.addEventListener("click", function () {
+                document.getElementById("EditCategoryID").value = this.dataset.id;
+                document.getElementById("EditCategoryName").value = this.dataset.name || "";
+                document.getElementById("EditDescription").value = this.dataset.description || "";
+                document.getElementById("EditIsActive").checked = this.dataset.active === "True" || this.dataset.active === "true";
+
+                editCategoryModal.classList.add("show");
+                editCategoryModal.setAttribute("aria-hidden", "false");
+                document.body.classList.add("modal-open");
+                document.getElementById("EditCategoryName").focus();
+            });
+        });
+
+        function hideEditCategoryModal() {
+            editCategoryModal.classList.remove("show");
+            editCategoryModal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-open");
+        }
+
+        closeEditCategoryModal.addEventListener("click", hideEditCategoryModal);
+        cancelEditCategoryModal.addEventListener("click", hideEditCategoryModal);
+
+        editCategoryModal.addEventListener("click", function (event) {
+            if (event.target === editCategoryModal) {
+                hideEditCategoryModal();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && editCategoryModal.classList.contains("show")) {
+                hideEditCategoryModal();
+            }
+        });
+
+        // Add Category Modal
+        const categoryModal = document.getElementById("categoryModal");
+        const openCategoryModal = document.getElementById("openCategoryModal");
+        const closeCategoryModal = document.getElementById("closeCategoryModal");
+        const cancelCategoryModal = document.getElementById("cancelCategoryModal");
+
+        function showCategoryModal() {
+            categoryModal.classList.add("show");
+            categoryModal.setAttribute("aria-hidden", "false");
+            document.body.classList.add("modal-open");
+            document.getElementById("CategoryName").focus();
+        }
+
+        function hideCategoryModal() {
+            categoryModal.classList.remove("show");
+            categoryModal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-open");
+        }
+
+        openCategoryModal.addEventListener("click", showCategoryModal);
+        closeCategoryModal.addEventListener("click", hideCategoryModal);
+        cancelCategoryModal.addEventListener("click", hideCategoryModal);
+
+        categoryModal.addEventListener("click", function (event) {
+            if (event.target === categoryModal) hideCategoryModal();
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && categoryModal.classList.contains("show")) {
+                hideCategoryModal();
+            }
+        });
+
+
+
+        // Delete Category Browser Confirmation
+        document.querySelectorAll(".delete-category-btn").forEach(button => {
+            button.addEventListener("click", function () {
+
+                const categoryId = this.dataset.id;
+                const categoryName = this.dataset.name;
+
+                const confirmed = confirm(
+                    `Are you sure you want to delete category "${categoryName}"?`
+                );
+
+                if (confirmed) {
+                    const deleteForm = document.querySelector(
+                        "#deleteCategoryModal form"
+                    );
+
+                    document.getElementById("deleteCategoryID").value =
+                        categoryId;
+
+                    deleteForm.submit();
+                }
+            });
+        });
+
+
+    </script>
+
+</body>
+</html>

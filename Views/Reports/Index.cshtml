@@ -1,0 +1,702 @@
+﻿@model IEnumerable<HomeServiceBooking.Models.BookingService>
+@using HomeServiceBooking.Models
+@{
+    Layout = null;
+    ViewData["Title"] = "Reports";
+    var items = Model?.ToList() ?? new List<BookingService>();
+    var startDate = ViewBag.StartDate as string ?? DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd");
+    var endDate = ViewBag.EndDate as string ?? DateTime.Today.ToString("yyyy-MM-dd");
+    var totalBookings = Convert.ToInt32(ViewBag.TotalBookings ?? 0);
+    var completedBookings = Convert.ToInt32(ViewBag.CompletedBookings ?? 0);
+    var totalRevenue = Convert.ToDecimal(ViewBag.TotalRevenue ?? 0m);
+    var availableProviders = Convert.ToInt32(ViewBag.AvailableProviders ?? 0);
+
+    string StatusOf(BookingService bs) => bs.Booking?.Status ?? "Unknown";
+    var inProgress = items.Where(x => string.Equals(StatusOf(x), "In Progress", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count();
+    var pendingPayment = items.Where(x => string.Equals(StatusOf(x), "Pending Payment", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count();
+    var cancelled = items.Where(x => string.Equals(StatusOf(x), "Cancelled", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count();
+
+    var serviceRows = items
+        .GroupBy(x => x.Service?.ServiceName ?? "Service")
+        .Select(g => new
+        {
+            Name = g.Key,
+            Total = g.Select(x => x.BookingID).Distinct().Count(),
+            Completed = g.Where(x => string.Equals(StatusOf(x), "Completed", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
+            Progress = g.Where(x => string.Equals(StatusOf(x), "In Progress", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
+            Pending = g.Where(x => string.Equals(StatusOf(x), "Pending Payment", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
+            Cancelled = g.Where(x => string.Equals(StatusOf(x), "Cancelled", StringComparison.OrdinalIgnoreCase)).Select(x => x.BookingID).Distinct().Count(),
+            Value = g.Sum(x => x.PriceAtBooking)
+        }).OrderByDescending(x => x.Total).ToList();
+
+    var totalServiceValue = serviceRows.Sum(x => x.Value);
+    var categoryRows = serviceRows.Take(5).ToList();
+    var otherCount = Math.Max(0, totalBookings - categoryRows.Sum(x => x.Total));
+    var maxCount = Math.Max(1, serviceRows.Select(x => x.Total).DefaultIfEmpty(0).Max());
+}
+
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<style>
+    .report-page {
+        padding: 28px 30px 40px;
+        background: #f5f6fb;
+        min-height: calc(100vh - 70px);
+        color: #1e2540;
+        font-family: Arial,sans-serif
+    }
+
+    .report-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        margin-bottom: 22px;
+        flex-wrap: wrap
+    }
+
+        .report-heading h1 {
+            font-size: 27px;
+            font-weight: 700;
+            margin: 0 0 7px;
+            color: #1e2540
+        }
+
+        .report-heading p {
+            margin: 0;
+            color: #888;
+            font-size: 14px
+        }
+
+    .date-filter {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: white;
+        border: 1px solid #d6d6dc;
+        border-radius: 10px;
+        padding: 10px 12px;
+        flex-wrap: wrap
+    }
+
+        .date-filter input {
+            border: 0;
+            outline: 0;
+            color: #333;
+            font-size: 13px
+        }
+
+        .date-filter button {
+            border: 0;
+            border-radius: 7px;
+            background: #6b4be8;
+            color: white;
+            padding: 9px 14px;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+    .report-cards {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 20px;
+        margin-bottom: 22px
+    }
+
+    .report-card {
+        background: #fff;
+        border: 1px solid #dedfe8;
+        border-radius: 12px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 115px;
+        box-shadow: 0 2px 5px #18213b08
+    }
+
+        .report-card.purple {
+            border-color: #7655db
+        }
+
+        .report-card.green {
+            border-color: #80b98d
+        }
+
+        .report-card.gold {
+            border-color: #c8a64d
+        }
+
+        .report-card.blue {
+            border-color: #6897df
+        }
+
+    .report-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 23px;
+        font-weight: bold;
+        flex-shrink: 0;
+        background: #f0ebff;
+        color: #6241d7
+    }
+
+    .green .report-icon {
+        background: #eaf5ed;
+        color: #5fa56f
+    }
+
+    .gold .report-icon {
+        background: #fbf3df;
+        color: #cda74e
+    }
+
+    .blue .report-icon {
+        background: #eaf1ff;
+        color: #4779db
+    }
+
+    .report-card .label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #202020;
+        margin-bottom: 5px
+    }
+
+    .report-card .value {
+        font-size: 27px;
+        font-weight: 700;
+        color: #080808;
+        line-height: 1.05
+    }
+
+    .report-card .note {
+        font-size: 11px;
+        color: #888;
+        margin-top: 8px
+    }
+
+    .report-panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 22px
+    }
+
+    .report-panel, .report-table-panel {
+        background: #fff;
+        border: 1px solid #e2e2e7;
+        border-radius: 13px;
+        box-shadow: 0 2px 5px #18213b08;
+        overflow: hidden
+    }
+
+        .report-panel h2, .report-table-panel h2 {
+            font-size: 20px;
+            margin: 0;
+            padding: 18px 24px;
+            border-bottom: 1px solid #eee;
+            color: #111
+        }
+
+    .panel-body {
+        padding: 22px 24px;
+        min-height: 205px
+    }
+
+    .summary-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px
+    }
+
+    .summary-line {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        font-size: 13px;
+        color: #555
+    }
+
+        .summary-line strong {
+            color: #222
+        }
+
+    .bar-track {
+        height: 7px;
+        background: #f0f1f5;
+        border-radius: 20px;
+        margin-top: 6px;
+        overflow: hidden
+    }
+
+    .bar-fill {
+        height: 100%;
+        background: #6445df;
+        border-radius: 20px
+    }
+
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 10px
+    }
+
+    .status-box {
+        border-radius: 9px;
+        padding: 16px 8px;
+        text-align: center;
+        background: #f0f5ff;
+        color: #4779db
+    }
+
+        .status-box.pending {
+            background: #fbf6e8;
+            color: #c4a44e
+        }
+
+        .status-box.completed {
+            background: #edf6ef;
+            color: #65a575
+        }
+
+        .status-box.cancelled {
+            background: #fbefef;
+            color: #c75a5a
+        }
+
+        .status-box .status-name {
+            font-size: 12px;
+            font-weight: 600;
+            min-height: 32px
+        }
+
+        .status-box .status-num {
+            font-size: 25px;
+            font-weight: 700;
+            margin: 8px 0 4px
+        }
+
+        .status-box .status-percent {
+            font-size: 11px;
+            color: #333
+        }
+
+    .table-wrap {
+        overflow-x: auto
+    }
+
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 780px
+    }
+
+        .report-table th {
+            background: #f6f7fb;
+            color: #252525;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: left;
+            padding: 14px 20px;
+            white-space: nowrap
+        }
+
+        .report-table td {
+            padding: 14px 20px;
+            border-top: 1px solid #ececf0;
+            font-size: 13px;
+            color: #333;
+            white-space: nowrap
+        }
+
+            .report-table td:not(:first-child), .report-table th:not(:first-child) {
+                text-align: center
+            }
+
+        .report-table tfoot td {
+            background: #f0ebff;
+            color: #5d3dd5;
+            font-weight: 700
+        }
+
+    .empty-report {
+        text-align: center;
+        padding: 58px 20px;
+        color: #888
+    }
+
+        .empty-report .empty-icon {
+            font-size: 36px;
+            color: #8db9dc;
+            margin-bottom: 12px
+        }
+
+        .empty-report strong {
+            display: block;
+            color: #333;
+            font-size: 17px;
+            margin-bottom: 7px
+        }
+
+    @@media(max-width:1100px) {
+        .report-cards {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+
+        .report-panels {
+            grid-template-columns: 1fr
+        }
+    }
+
+    @@media(max-width:650px) {
+        .report-page {
+            padding: 20px 14px
+        }
+
+        .report-cards {
+            grid-template-columns: 1fr
+        }
+
+        .status-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+
+        .report-heading h1 {
+            font-size: 23px
+        }
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    body {
+        margin: 0;
+        background: #f5f6fb;
+        font-family: Arial,sans-serif
+    }
+
+    .app-shell {
+        min-height: 100vh;
+        display: flex
+    }
+
+    .manager-sidebar {
+        width: 225px;
+        flex: 0 0 225px;
+        background: #1d2542;
+        color: #cbd1e0;
+        min-height: 100vh;
+        padding: 22px 15px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto
+    }
+
+    .sidebar-brand {
+        font-size: 21px;
+        font-weight: 700;
+        color: #e5c86e;
+        text-decoration: none;
+        display: block;
+        padding: 4px 10px 32px;
+        white-space: nowrap
+    }
+
+    .sidebar-section {
+        font-size: 10px;
+        letter-spacing: 1px;
+        color: #929bb4;
+        padding: 0 11px;
+        margin: 8px 0 12px
+    }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px 13px;
+        margin: 3px 0;
+        border-radius: 8px;
+        color: #cbd1e0;
+        text-decoration: none;
+        font-size: 13px;
+        transition: background .15s
+    }
+
+        .sidebar-link .side-icon {
+            width: 16px;
+            text-align: center;
+            font-size: 15px
+        }
+
+        .sidebar-link:hover {
+            background: #2a3454;
+            color: #fff
+        }
+
+        .sidebar-link.active {
+            background: #303b5a;
+            color: #e5c86e
+        }
+
+    .sidebar-account {
+        margin-top: 28px
+    }
+
+    .app-main {
+        flex: 1;
+        min-width: 0
+    }
+
+
+    .report-page {
+        min-height: calc(100vh - 78px);
+        padding: 28px 30px 40px
+    }
+
+    @@media(max-width:850px) {
+        .manager-sidebar {
+            width: 225px;
+            flex-basis: 225px;
+        }
+
+        .report-page {
+            padding: 22px 18px
+        }
+    }
+
+    @@media(max-width:620px) {
+        .manager-sidebar {
+            width: 68px;
+            flex-basis: 68px;
+            padding: 18px 7px
+        }
+
+        .sidebar-brand {
+            font-size: 0;
+            padding: 8px 0 28px;
+            text-align: center
+        }
+
+            .sidebar-brand:after {
+                content: "⌂";
+                font-size: 25px
+            }
+
+        .sidebar-section {
+            font-size: 0;
+            padding: 0
+        }
+
+        .sidebar-link {
+            justify-content: center;
+            padding: 13px 5px
+        }
+
+            .sidebar-link span:not(.side-icon) {
+                display: none
+            }
+
+            .sidebar-link .side-icon {
+                font-size: 17px
+            }
+
+        .sidebar-account {
+            margin-top: 20px
+        }
+
+        .report-cards {
+            grid-template-columns: 1fr
+        }
+
+        .report-panels {
+            grid-template-columns: 1fr
+        }
+    }
+
+
+    /* Reports page uses the project's shared fixed-position _Sidebar partial. */
+    .app-shell {
+        display: block !important;
+        min-height: 100vh;
+        width: 100%;
+    }
+
+        .app-shell > .sidebar {
+            position: fixed !important;
+            inset: 0 auto 0 0 !important;
+            width: var(--sidebar-width, 270px) !important;
+            min-width: var(--sidebar-width, 270px) !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            flex: none !important;
+            margin: 0 !important;
+            z-index: 1000;
+        }
+
+        .app-shell > .app-main {
+            display: block !important;
+            width: calc(100% - var(--sidebar-width, 270px)) !important;
+            min-width: 0 !important;
+            margin: 0 0 0 var(--sidebar-width, 270px) !important;
+            padding: 0 !important;
+        }
+
+    .app-main .report-page {
+        width: 100%;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 28px 30px 40px;
+        overflow: visible;
+    }
+
+    .app-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 900;
+        height: 82px;
+        padding: 0 32px;
+        box-shadow: 0 2px 6px rgba(20,30,55,.05);
+    }
+
+
+    @@media(max-width:900px) {
+        .app-shell > .app-main {
+            width: calc(100% - var(--sidebar-width, 230px)) !important;
+            margin-left: var(--sidebar-width, 230px) !important;
+        }
+    }
+
+    @@media(max-width:650px) {
+        .app-shell > .app-main {
+            width: calc(100% - var(--sidebar-width, 72px)) !important;
+            margin-left: var(--sidebar-width, 72px) !important;
+        }
+
+        .app-main .report-page {
+            padding: 20px 14px;
+        }
+
+        .app-topbar {
+            padding: 0 14px;
+        }
+    }
+
+</style>
+<link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+
+
+
+
+
+
+<div class="app-shell">
+    <partial name="_Sidebar" />
+    <main class="app-main">
+        <partial name="_Navbar" />
+
+        <div class="report-page">
+            <div class="report-heading">
+                <div>
+                    <h1>Reports</h1>
+                    <p>View key information and performance overview.</p>
+                </div>
+                <form asp-controller="Reports" asp-action="Index" method="get" class="date-filter">
+                    <span aria-hidden="true">▦</span>
+                    <input type="date" name="startDate" value="@startDate" aria-label="Start date" />
+                    <span>–</span>
+                    <input type="date" name="endDate" value="@endDate" aria-label="End date" />
+                    <button type="submit">Apply</button>
+                </form>
+            </div>
+
+            <div class="report-cards">
+                <div class="report-card purple">
+                    <div class="report-icon">▣</div>
+                    <div><div class="label">Total Bookings</div><div class="value">@totalBookings</div><div class="note">This Period</div></div>
+                </div>
+                <div class="report-card green">
+                    <div class="report-icon">⊞</div>
+                    <div><div class="label">Completed Bookings</div><div class="value">@completedBookings</div><div class="note">This Period</div></div>
+                </div>
+                <div class="report-card gold">
+                    <div class="report-icon">$</div>
+                    <div><div class="label">Total Revenue</div><div class="value">@totalRevenue.ToString("C2")</div><div class="note">Paid transactions in selected period</div></div>
+                </div>
+                <div class="report-card blue">
+                    <div class="report-icon">♟</div>
+                    <div><div class="label">Available Providers</div><div class="value">@availableProviders</div><div class="note">Currently available</div></div>
+                </div>
+            </div>
+
+            <div class="report-panels">
+                <section class="report-panel">
+                    <h2>Booking Summary by Service</h2>
+                    <div class="panel-body">
+                        @if (serviceRows.Count == 0)
+                        {
+                            <div class="empty-report"><div class="empty-icon">▧</div><strong>No Booking Data</strong><span>Service statistics will appear when customer bookings are recorded.</span></div>
+                        }
+                        else
+                        {
+                            <div class="summary-list">
+                                @foreach (var row in serviceRows.Take(6))
+                                {
+                                    <div>
+                                        <div class="summary-line"><span>@row.Name</span><strong>@row.Total</strong></div>
+                                        <div class="bar-track"><div class="bar-fill" style="width:@((row.Total * 100.0 / maxCount).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+
+                <section class="report-panel">
+                    <h2>Booking Status Overview</h2>
+                    <div class="panel-body">
+                        <div class="status-grid">
+                            <div class="status-box"><div class="status-name">In Progress</div><div class="status-num">@inProgress</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(inProgress * 100.0 / totalBookings, 1))%</div></div>
+                            <div class="status-box pending"><div class="status-name">Pending Payment</div><div class="status-num">@pendingPayment</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(pendingPayment * 100.0 / totalBookings, 1))%</div></div>
+                            <div class="status-box completed"><div class="status-name">Completed</div><div class="status-num">@completedBookings</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(completedBookings * 100.0 / totalBookings, 1))%</div></div>
+                            <div class="status-box cancelled"><div class="status-name">Cancelled</div><div class="status-num">@cancelled</div><div class="status-percent">@(totalBookings == 0 ? 0 : Math.Round(cancelled * 100.0 / totalBookings, 1))%</div></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="report-table-panel">
+                <h2>Booking Summary by Service</h2>
+                @if (serviceRows.Count == 0)
+                {
+                    <div class="empty-report"><div class="empty-icon">▧</div><strong>No Bookings Yet</strong><span>Real booking data will appear in this report when customers make bookings.</span></div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr><th>Service</th><th>Total Bookings</th><th>Completed</th><th>In Progress</th><th>Pending Payment</th><th>Cancelled</th><th>Booking Value</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in serviceRows)
+                                {
+                                    <tr><td>@row.Name</td><td>@row.Total</td><td>@row.Completed</td><td>@row.Progress</td><td>@row.Pending</td><td>@row.Cancelled</td><td>@row.Value.ToString("C2")</td></tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr><td>Total</td><td>@totalBookings</td><td>@completedBookings</td><td>@inProgress</td><td>@pendingPayment</td><td>@cancelled</td><td>@totalServiceValue.ToString("C2")</td></tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    </main>
+</div>

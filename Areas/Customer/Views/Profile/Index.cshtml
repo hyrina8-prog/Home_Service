@@ -1,0 +1,70 @@
+@model CustomerProfileViewModel
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<section class="section">
+    <div class="container">
+        <div class="page-title left">
+            <span class="eyebrow">YOUR ACCOUNT</span>
+            <h1>Hello, @Model.FirstName</h1>
+            <p>Manage your personal information and account settings.</p>
+        </div>
+
+        <div class="profile-stats">
+            <div><strong>@Model.TotalBookings</strong><span>Total bookings</span></div>
+            <div><strong>@Model.CompletedBookings</strong><span>Completed</span></div>
+            <div><strong>@Model.MemberSince.ToString("dd MMM yyyy")</strong><span>Member since</span></div>
+        </div>
+
+        <div class="profile-layout">
+            <div class="form-card">
+                <div class="card-heading">
+                    <h2>Personal information</h2>
+                    <span class="eyebrow">EDIT PROFILE</span>
+                </div>
+
+                <form asp-action="Save" method="post" class="two-col-form">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+                    <label>
+                        First name
+                        <input asp-for="FirstName" required />
+                    </label>
+
+                    <label>
+                        Last name
+                        <input asp-for="LastName" required />
+                    </label>
+
+                    <label class="full">
+                        Email address
+                        <input asp-for="Email" type="email" readonly />
+                    </label>
+
+                    <label>
+                        Phone number
+                        <input asp-for="Phone" />
+                    </label>
+
+                    <label class="full">
+                        Address
+                        <input asp-for="Address" />
+                    </label>
+
+                    <button class="btn btn-primary" type="submit">Save changes</button>
+                </form>
+            </div>
+
+            <aside class="summary-card">
+                <h3>Account information</h3>
+                <p>Email: @Model.Email</p>
+                <p>Member since: @Model.MemberSince.ToString("dd MMM yyyy")</p>
+                <hr />
+                <p>Your profile information is loaded from your HomeService customer account.</p>
+            </aside>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,234 @@
+﻿@model HomeServiceBooking.Models.ProviderAvailability
+
+@{
+    ViewData["Title"] = "Add Provider Schedule";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Provider Schedule</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6fa;
+            color: #192440;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 55px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.05);
+        }
+
+        h2 {
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #9299a8;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dce0e8;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+            input:focus, select:focus {
+                outline: none;
+                border-color: #c5a044;
+            }
+
+        .field-error {
+            color: #d64545;
+            font-size: 12px;
+            margin-top: 6px;
+            display: block;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .checkbox-group input {
+                width: 17px;
+                height: 17px;
+            }
+
+            .checkbox-group label {
+                margin: 0;
+            }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #192440;
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background: #293653;
+            }
+
+        .btn-secondary {
+            background: #eef0f5;
+            color: #192440;
+        }
+
+        @@media (max-width: 600px) {
+            .container
+
+        {
+            margin: 20px auto;
+        }
+
+        .card {
+            padding: 22px;
+        }
+
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+
+            <h2>
+                <i class="fa-solid fa-calendar-plus"></i>
+                Add Working Schedule
+            </h2>
+
+            <p class="subtitle">
+                Set the working days and hours for a service provider.
+            </p>
+
+            <form asp-controller="ProviderAvailability"
+                  asp-action="Create"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div class="form-group">
+                    <label asp-for="ProviderID">Provider</label>
+
+                    <select asp-for="ProviderID"
+                            asp-items="ViewBag.ProviderList">
+                        <option value="">-- Select Provider --</option>
+                    </select>
+
+                    <span asp-validation-for="ProviderID"
+                          class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="DayOfWeek">Working Day</label>
+
+                    <select asp-for="DayOfWeek">
+                        <option value="">-- Select Day --</option>
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                        <option value="7">Sunday</option>
+                    </select>
+
+                    <span asp-validation-for="DayOfWeek"
+                          class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="StartTime">Start Time</label>
+                    <input asp-for="StartTime" type="time" />
+                    <span asp-validation-for="StartTime"
+                          class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="EndTime">End Time</label>
+                    <input asp-for="EndTime" type="time" />
+                    <span asp-validation-for="EndTime"
+                          class="field-error"></span>
+                </div>
+
+                <div class="form-group checkbox-group">
+                    <input asp-for="IsAvailable" type="checkbox" />
+                    <label asp-for="IsAvailable">
+                        Available for work
+                    </label>
+                </div>
+
+                <div class="actions">
+                    <a asp-action="Index"
+                       class="btn btn-secondary">
+                        Cancel
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Save Schedule
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</body>
+</html>

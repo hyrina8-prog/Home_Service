@@ -1,0 +1,168 @@
+﻿/* Shared sidebar styles - matches Views/Shared/_Sidebar.cshtml */
+:root {
+    --sidebar-width: 250px;
+    --sidebar-bg: #1b2745;
+    --sidebar-active-bg: #303b5a;
+    --sidebar-text: #d7dce8;
+    --sidebar-gold: #e3bd60;
+}
+
+.sidebar {
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
+    height: 100vh;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1000;
+    overflow-y: auto;
+    padding: 24px 18px;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    border-right: 1px solid rgba(255,255,255,.06);
+}
+
+    /* Logo in _Sidebar.cshtml */
+    .sidebar .logo {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin: 12px 0 38px;
+        color: var(--sidebar-gold);
+        text-decoration: none;
+    }
+
+        .sidebar .logo > i {
+            flex: 0 0 38px;
+            width: 38px;
+            font-size: 35px;
+            text-align: center;
+        }
+
+    .sidebar .logo-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+        .sidebar .logo-text span {
+            color: var(--sidebar-gold);
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -.35px;
+            line-height: 1.15;
+        }
+
+        .sidebar .logo-text small {
+            color: #aeb8ce;
+            font-size: 10px;
+            letter-spacing: .45px;
+            white-space: nowrap;
+        }
+
+    .sidebar .menu-title {
+        margin: 18px 10px 12px;
+        color: #8995b1;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+    }
+
+    .sidebar .menu {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+        .sidebar .menu a {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 48px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            color: var(--sidebar-text);
+            background: transparent;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 400;
+            line-height: 1.25;
+            transition: background .18s ease, color .18s ease;
+        }
+
+            .sidebar .menu a i {
+                flex: 0 0 22px;
+                width: 22px;
+                color: #cbd2e1;
+                font-size: 18px;
+                text-align: center;
+            }
+
+            .sidebar .menu a:hover {
+                background: rgba(255,255,255,.07);
+                color: #fff;
+            }
+
+            .sidebar .menu a.active {
+                background: var(--sidebar-active-bg);
+                color: var(--sidebar-gold);
+            }
+
+                .sidebar .menu a.active i {
+                    color: var(--sidebar-gold);
+                }
+
+/* Leave the dashboard/page content clear of the fixed sidebar */
+.main-content,
+.main-content.main,
+main.main-content {
+    margin-left: var(--sidebar-width) !important;
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
+    :root {
+        --sidebar-width: 230px;
+    }
+
+    .sidebar {
+        padding: 32px 18px 24px;
+    }
+
+        .sidebar .menu a {
+            gap: 15px;
+            font-size: 17px;
+        }
+}
+
+@media (max-width: 650px) {
+    :root {
+        --sidebar-width: 72px;
+    }
+
+    .sidebar {
+        padding: 22px 9px;
+    }
+
+        .sidebar .logo {
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+
+            .sidebar .logo > i {
+                flex-basis: 38px;
+            }
+
+        .sidebar .logo-text,
+        .sidebar .menu a span,
+        .sidebar .menu-title {
+            display: none;
+        }
+
+        .sidebar .menu a {
+            justify-content: center;
+            gap: 0;
+            padding: 12px 6px;
+        }
+}

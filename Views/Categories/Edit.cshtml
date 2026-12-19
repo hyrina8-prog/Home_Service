@@ -1,0 +1,230 @@
+﻿@model HomeServiceBooking.Models.Category
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Edit Category";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edit Category - HomeService</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            background: #f4f6fa;
+            color: #192440;
+        }
+
+        .form-container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px #0000000c;
+        }
+
+        h2 {
+            margin: 0 0 8px;
+        }
+
+        .subtitle {
+            color: #929bb0;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        input[type="text"], input[type="file"], textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dfe3eb;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+            background: #fff;
+        }
+
+            input:focus, textarea:focus {
+                border-color: #e3bd60;
+            }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .checkbox-group input {
+                width: 17px;
+                height: 17px;
+                accent-color: #192440;
+            }
+
+            .checkbox-group label {
+                margin: 0;
+            }
+
+        .buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .btn-back {
+            background: #eef0f5;
+            color: #192440;
+        }
+
+        .btn-save {
+            background: #e3bd60;
+            color: #192440;
+        }
+
+        .text-danger {
+            color: #dc3545;
+            font-size: 13px;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .help-text {
+            color: #929bb0;
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        .current-image {
+            max-width: 190px;
+            max-height: 145px;
+            object-fit: cover;
+            border-radius: 8px;
+            display: block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Edit Category</h2>
+        <p class="subtitle">Update your category information.</p>
+
+        <form asp-action="Edit"
+              asp-route-id="@Model.CategoryID"
+              method="post"
+              enctype="multipart/form-data">
+
+            <input type="hidden" asp-for="CategoryID" />
+
+            <div class="form-group">
+                <label asp-for="CategoryName">Category Name</label>
+                <input asp-for="CategoryName" type="text" />
+                <span asp-validation-for="CategoryName" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description">Description</label>
+                <textarea asp-for="Description"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label>Current Category Image</label>
+                @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                {
+                    <img src="@Model.ImagePath" alt="@Model.CategoryName" class="current-image" />
+                }
+                else
+                {
+                    <p class="help-text">No image has been uploaded for this category.</p>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="imageFile">Upload New Image (optional)</label>
+                <input type="file"
+                       id="imageFile"
+                       name="imageFile"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <p class="help-text">Leave empty to keep the current image. JPG, JPEG, PNG or WEBP. Maximum size: 5 MB.</p>
+                <span class="text-danger">@Html.ValidationMessage("imageFile")</span>
+                <img id="imagePreview" alt="New category image preview"
+                     style="display:none;max-width:190px;max-height:145px;margin-top:12px;border-radius:8px;object-fit:cover;" />
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input asp-for="IsActive" />
+                <label asp-for="IsActive">Active Category</label>
+            </div>
+
+            <div class="buttons">
+                <a asp-action="Index" class="btn btn-back">Cancel</a>
+                <button type="submit" class="btn btn-save">Save Changes</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById("imageFile").addEventListener("change", function (event) {
+            const file = event.target.files && event.target.files[0];
+            const preview = document.getElementById("imagePreview");
+
+            if (!file) {
+                preview.src = "";
+                preview.style.display = "none";
+                return;
+            }
+
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                alert("Please select a JPG, PNG or WEBP image.");
+                event.target.value = "";
+                preview.src = "";
+                preview.style.display = "none";
+                return;
+            }
+
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = "block";
+        });
+    </script>
+</body>
+</html>
